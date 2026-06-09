@@ -243,7 +243,11 @@ Genaue Informationsarchitektur → Implementierungsplan.*
   identifiziert; Feed **respektvoll** (rate-limited, gecached, read-only) konsumieren.
 - **„Wo sind meine Freunde" (live)** braucht Backend/Realtime → out-of-scope; stattdessen **statische
   Variante** (Treffpunkt-Pins + geteilter Plan via Link/QR).
-- **Spotify-API**: audio-features (BPM) für neue Apps gesperrt → Spotify nur als **Genre-Fallback**.
+- **Externe Genre-APIs evaluiert & verworfen (2026-06-09):** **Spotify** gibt für neue Apps **kein**
+  Artist-`genres`-Feld mehr zurück (auch nicht via `/artists/{id}`); **SoundCloud**-App-Token
+  (client_credentials) liefert quasi keine Tracks (1 von 45) und leere `genre`-Felder; **MusicBrainz**
+  ist spärlich + falsch-matchend. → **Genre bleibt Bandcamp-only (~46 % der Musik-Acts)**. Die offiziellen
+  Fusion-2026-Daten liefern Floors/Set-Zeiten/Koordinaten, **nicht** Genre. Nicht erneut versuchen.
 - **Seitenstruktur kann sich ändern** → Scraper defensiv & getestet bauen.
 - **Genre→BPM-Tabelle** muss gepflegt werden (Sub-Genre-Granularität bestimmt die Schätzqualität) — wächst mit der Taxonomie.
 
