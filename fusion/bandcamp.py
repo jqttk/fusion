@@ -4,6 +4,7 @@ import json
 import re
 import time
 from pathlib import Path
+from urllib.parse import urljoin
 
 from curl_cffi import requests
 
@@ -65,3 +66,36 @@ def extract_tags(html: str) -> list[str]:
         if isinstance(tag, str) and tag.strip():
             seen.setdefault(tag.strip().lower(), None)
     return list(seen)
+
+
+_RELEASE_RE = re.compile(r'href="(/(?:album|track)/[^"#?]+)"')
+
+
+def find_release_url(html: str, base_url: str) -> str | None:
+    """First album/track URL linked from a Bandcamp artist page (absolute)."""
+    match = _RELEASE_RE.search(html)
+    if not match:
+        return None
+    return urljoin(base_url, match.group(1))
+
+
+def act_tags(slug: str, url: str, fetcher=None) -> list[str]:
+    """Genre tags for an act. If the linked page is an artist root with no tags,
+    follow its first release and read tags there. `fetcher(slug, url) -> html|None`
+    is injectable for tests; the followed release is cached under '<slug>__release'.
+    """
+    if fetcher is None:
+        fetcher = fetch_bandcamp
+    html = fetcher(slug, url)
+    if not html:
+        return []
+    tags = extract_tags(html)
+    if tags:
+        return tags
+    release = find_release_url(html, url)
+    if not release:
+        return []
+    html2 = fetcher(f"{slug}__release", release)
+    if not html2:
+        return []
+    return extract_tags(html2)
