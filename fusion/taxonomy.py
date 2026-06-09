@@ -33,8 +33,20 @@ GENRE_FAMILY: dict[str, str] = {
     "punk": "Band/Live", "rock": "Band/Live", "post-punk": "Band/Live",
     "jazz": "Band/Live", "funk": "Band/Live", "afrobeat": "Band/Live",
     "indie": "Band/Live", "pop": "Band/Live", "garage rock": "Band/Live",
+    "alternative": "Band/Live", "indie rock": "Band/Live",
+    "psychedelic": "Band/Live", "psychedelic rock": "Band/Live", "garage": "Band/Live",
+    "hardcore": "Band/Live", "metal": "Band/Live", "punk rock": "Band/Live",
+    "noise": "Band/Live", "hip-hop": "Band/Live", "hip hop": "Band/Live",
+    "rap": "Band/Live", "soul": "Band/Live", "folk": "Band/Live",
+    "singer-songwriter": "Band/Live", "world": "Band/Live",
     # Generic electronic — keep but low priority for family choice
     "electronic": "Electronic",
+    "club": "Electronic",
+    # Electro/IDM additions
+    "lo-fi": "Electro/IDM", "wave": "Electro/IDM",
+    "synth pop": "Electro/IDM", "synthpop": "Electro/IDM",
+    # Techno additions
+    "ebm": "Techno",
 }
 
 # Some raw tags are aliases for a canonical genre.
@@ -44,6 +56,9 @@ TAG_ALIASES: dict[str, str] = {
     "d&b": "drum and bass",
     "psy": "psytrance",
     "psy-trance": "psytrance",
+    "hip-hop/rap": "hip-hop",
+    "hiphop": "hip-hop",
+    "indierock": "indie rock",
 }
 
 # Family priority when an act has tags from several families: the most specific
