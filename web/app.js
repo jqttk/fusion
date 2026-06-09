@@ -328,7 +328,31 @@ function squarifiedTreemap(items, width, height) {
   if (row.length) place();
   return rects;
 }
+function renderNowNext() {
+  const box = document.getElementById("now-next");
+  if (!box) return;
+  box.replaceChildren();
+  const favSets = ALL.filter((a) => FAVS.has(a.slug) && a.set);
+  if (!favSets.length) return;
+  const dayIdx = Object.fromEntries(DAYS.map((d, i) => [d.key, i]));
+  favSets.sort((a, b) => (dayIdx[a.set.day] - dayIdx[b.set.day]) || (toMin(a.set.start) - toMin(b.set.start)));
+  box.appendChild(el("p", "fsn-label", lang === "de" ? "Dein Plan — als Nächstes" : "Your plan — next up"));
+  const grid = el("div", "nn-grid");
+  for (const a of favSets.slice(0, 3)) {
+    const card = el("button", "nn-card"); card.type = "button"; card.onclick = () => openModal(a);
+    card.appendChild(el("span", "nn-time", `${a.set.day} · ${a.set.start}`));
+    card.appendChild(el("span", "nn-name", a.name));
+    card.appendChild(el("span", "nn-floor", (FLOORS[a.set.floor] || {}).name || a.set.floor));
+    grid.appendChild(card);
+  }
+  box.appendChild(grid);
+  const more = el("button", "nn-more", lang === "de" ? "Ganzer Tagesablauf →" : "Full schedule →");
+  more.type = "button"; more.onclick = () => setTab("plan");
+  box.appendChild(more);
+}
+
 function renderOverview() {
+  renderNowNext();
   buildGenreHead();
   const root = document.getElementById("genre-landscape");
   root.replaceChildren();

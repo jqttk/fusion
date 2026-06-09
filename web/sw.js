@@ -1,5 +1,5 @@
 /* Discover Fusion — offline service worker */
-const CACHE = "soundmap-v4";
+const CACHE = "soundmap-v5";
 const ASSETS = [
   "./",
   "index.html",
@@ -14,7 +14,7 @@ const ASSETS = [
   "design/tokens/typography.css",
   "design/tokens/spacing.css",
   "design/tokens/base.css",
-  "design/assets/logo-wordmark.svg",
+  "design/assets/icon.svg",
 ];
 
 self.addEventListener("install", (e) => {
