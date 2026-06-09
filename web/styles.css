@@ -250,6 +250,18 @@
 }
 .modal-fav:hover, .modal-fav.on { border-color: var(--ochre); color: var(--ochre); }
 
+/* ---- Entdecken: discovery ---------------------------------- */
+.disc-surprise {
+  font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h4);
+  background: var(--ochre); color: var(--ochre-ink); border: none;
+  padding: var(--sp-4) var(--sp-6); cursor: pointer; margin: 0 0 var(--sp-5);
+  letter-spacing: -0.01em; transition: background var(--dur-fast) var(--ease-out);
+}
+.disc-surprise:hover { background: var(--ochre-hover); }
+.disc-title { margin: var(--sp-6) 0 var(--sp-4); }
+.disc-grid { margin-bottom: var(--sp-2); }
+.disc-empty { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); margin: 0 0 var(--sp-4); }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

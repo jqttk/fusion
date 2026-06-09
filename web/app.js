@@ -86,9 +86,80 @@ function setTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.getElementById("view-overview").classList.toggle("hidden", name !== "overview");
   document.getElementById("view-acts").classList.toggle("hidden", name !== "acts");
+  document.getElementById("view-discover").classList.toggle("hidden", name !== "discover");
   document.getElementById("view-plan").classList.toggle("hidden", name !== "plan");
   if (name === "overview") renderOverview();
+  if (name === "discover") renderDiscover();
   if (name === "plan") renderPlan();
+}
+
+/* ---------------- Entdecken: discovery smarts ---------------- */
+function renderDiscover() {
+  const root = document.getElementById("discover");
+  root.replaceChildren();
+
+  const surprise = el("button", "disc-surprise", "★ Überrasch mich");
+  surprise.type = "button";
+  surprise.onclick = () => {
+    const pool = ALL.filter((a) => a.is_music && a.genres_fine.length);
+    if (pool.length) openModal(pool[Math.floor(Math.random() * pool.length)]);
+  };
+  root.appendChild(surprise);
+
+  const fy = forYou();
+  discSection(root, FAVS.size ? "Für dich — passend zu deinen Favoriten" : "Für dich", fy,
+    FAVS.size ? null : "Markiere ein paar Acts mit ★, dann erscheinen hier passende Empfehlungen.");
+  discSection(root, "Hidden Gems — seltene Sub-Genres", hiddenGems());
+  discSection(root, "Zum Runterkommen — Deep & Ambient", chillPicks());
+}
+
+function discSection(root, title, acts, emptyHint) {
+  root.appendChild(el("p", "fsn-label disc-title", title));
+  if (!acts.length) {
+    root.appendChild(el("p", "disc-empty", emptyHint || "Nichts gefunden."));
+    return;
+  }
+  const grid = el("div", "acts disc-grid");
+  for (const a of acts.slice(0, 8)) grid.appendChild(renderCard(a));
+  root.appendChild(grid);
+}
+
+function forYou() {
+  if (FAVS.size === 0) return [];
+  const favActs = ALL.filter((a) => FAVS.has(a.slug));
+  const favGenres = new Set(), favFams = {}, favEn = {}, bpms = [];
+  for (const a of favActs) {
+    (a.genres_fine || []).forEach((g) => favGenres.add(g));
+    if (a.genre_family) favFams[a.genre_family] = (favFams[a.genre_family] || 0) + 1;
+    if (a.energy) favEn[a.energy] = (favEn[a.energy] || 0) + 1;
+    if (a.bpm && a.bpm.value) bpms.push(a.bpm.value);
+  }
+  const avgBpm = bpms.length ? bpms.reduce((s, v) => s + v, 0) / bpms.length : null;
+  return ALL.filter((a) => a.is_music && a.genres_fine.length && !FAVS.has(a.slug))
+    .map((a) => {
+      let s = (a.genres_fine || []).filter((g) => favGenres.has(g)).length * 10;
+      if (a.genre_family && favFams[a.genre_family]) s += favFams[a.genre_family] * 2;
+      if (a.energy && favEn[a.energy]) s += 2;
+      if (avgBpm && a.bpm && a.bpm.value && Math.abs(a.bpm.value - avgBpm) <= 8) s += 2;
+      return { a, s };
+    })
+    .filter((x) => x.s > 0)
+    .sort((x, y) => y.s - x.s)
+    .map((x) => x.a);
+}
+
+function hiddenGems() {
+  const count = {};
+  for (const a of ALL) if (a.is_music) for (const g of a.genres_fine || []) count[g] = (count[g] || 0) + 1;
+  return ALL.filter((a) => a.is_music && a.genres_fine.length)
+    .map((a) => ({ a, rarity: Math.min(...a.genres_fine.map((g) => count[g] || 99)) }))
+    .filter((x) => x.rarity <= 2)
+    .sort((x, y) => x.rarity - y.rarity)
+    .map((x) => x.a);
+}
+
+function chillPicks() {
+  return ALL.filter((a) => a.is_music && (a.energy === "Deep" || a.genre_family === "Ambient/Downtempo"));
 }
 
 /* ---------------- Overview: genre treemap ---------------- */
