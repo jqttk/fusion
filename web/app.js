@@ -22,9 +22,10 @@ async function load() {
 function buildTypeFilters(byType) {
   const container = document.getElementById("type-filters");
   const types = ["Alle", "Musik", ...Object.keys(byType).sort()];
-  container.innerHTML = "";
+  container.replaceChildren();
   for (const t of types) {
-    const chip = document.createElement("div");
+    const chip = document.createElement("button");
+    chip.type = "button";
     chip.className = "chip" + (t === activeType ? " active" : "");
     chip.textContent = t;
     chip.onclick = () => { activeType = t; buildTypeFilters(byType); render(); };
@@ -50,6 +51,84 @@ function safeUrl(url) {
   } catch { return null; }
 }
 
+function renderCard(act) {
+  const el = document.createElement("article");
+  el.className = "act";
+
+  // Kicker: ★ type  ·  genre family
+  const kicker = document.createElement("div");
+  kicker.className = "act__kicker";
+  const typeEl = document.createElement("span");
+  typeEl.className = "act__type";
+  typeEl.textContent = `★ ${act.type || "—"}`;
+  kicker.appendChild(typeEl);
+  if (act.genre_family) {
+    const fam = document.createElement("span");
+    fam.className = "act__fam";
+    fam.textContent = act.genre_family;
+    kicker.appendChild(fam);
+  }
+  el.appendChild(kicker);
+
+  // Title
+  const title = document.createElement("h3");
+  title.className = "act__title";
+  title.textContent = act.name;
+  el.appendChild(title);
+
+  // Genre tag pills
+  if (act.genres_fine && act.genres_fine.length) {
+    const tags = document.createElement("div");
+    tags.className = "act__tags";
+    for (const g of act.genres_fine) {
+      const t = document.createElement("span");
+      t.className = "tag";
+      t.textContent = g;
+      tags.appendChild(t);
+    }
+    el.appendChild(tags);
+  }
+
+  // Links (ghost, → arrow)
+  const entries = Object.entries(act.links || {});
+  if (entries.length) {
+    const links = document.createElement("div");
+    links.className = "act__links";
+    for (const [platform, url] of entries) {
+      const href = safeUrl(url);
+      if (!href) continue;
+      const a = document.createElement("a");
+      a.href = href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = `${platform} →`;
+      links.appendChild(a);
+    }
+    if (links.hasChildNodes()) el.appendChild(links);
+  }
+
+  // Meta: BPM · energy (mono, below a hairline)
+  const bits = [];
+  if (act.bpm && act.bpm.value) {
+    const prefix = act.bpm.source === "tag" ? "" : "ca. ";
+    bits.push({ cls: "act__bpm", text: `${prefix}${act.bpm.value} BPM` });
+  }
+  if (act.energy) bits.push({ cls: null, text: act.energy });
+  if (bits.length) {
+    const meta = document.createElement("div");
+    meta.className = "act__meta";
+    for (const b of bits) {
+      const s = document.createElement("span");
+      if (b.cls) s.className = b.cls;
+      s.textContent = b.text;
+      meta.appendChild(s);
+    }
+    el.appendChild(meta);
+  }
+
+  return el;
+}
+
 function render() {
   const main = document.getElementById("acts");
   const shown = ALL.filter(matches);
@@ -61,70 +140,7 @@ function render() {
     main.appendChild(empty);
     return;
   }
-  for (const act of shown) {
-    const el = document.createElement("article");
-    el.className = "act";
-
-    const top = document.createElement("div");
-    top.className = "top";
-
-    const nameEl = document.createElement("span");
-    nameEl.className = "name";
-    nameEl.textContent = act.name;
-
-    const typeEl = document.createElement("span");
-    typeEl.className = "type";
-    typeEl.textContent = act.type;
-
-    top.appendChild(nameEl);
-    top.appendChild(typeEl);
-    el.appendChild(top);
-
-    // Enrichment (Plan 2): genre tags + estimated BPM + energy
-    if ((act.genres_fine && act.genres_fine.length) || (act.bpm && act.bpm.value) || act.energy) {
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      for (const g of act.genres_fine || []) {
-        const tag = document.createElement("span");
-        tag.className = "genre";
-        tag.textContent = g;
-        meta.appendChild(tag);
-      }
-      if (act.bpm && act.bpm.value) {
-        const bpm = document.createElement("span");
-        bpm.className = "bpm";
-        const prefix = act.bpm.source === "tag" ? "" : "ca. ";
-        bpm.textContent = `${prefix}${act.bpm.value} BPM`;
-        meta.appendChild(bpm);
-      }
-      if (act.energy) {
-        const en = document.createElement("span");
-        en.className = "energy";
-        en.textContent = act.energy;
-        meta.appendChild(en);
-      }
-      el.appendChild(meta);
-    }
-
-    const entries = Object.entries(act.links);
-    if (entries.length > 0) {
-      const linksDiv = document.createElement("div");
-      linksDiv.className = "links";
-      for (const [platform, url] of entries) {
-        const href = safeUrl(url);
-        if (!href) continue;
-        const a = document.createElement("a");
-        a.href = href;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.textContent = platform;
-        linksDiv.appendChild(a);
-      }
-      if (linksDiv.hasChildNodes()) el.appendChild(linksDiv);
-    }
-
-    main.appendChild(el);
-  }
+  for (const act of shown) main.appendChild(renderCard(act));
 }
 
 document.getElementById("search").addEventListener("input", (e) => {

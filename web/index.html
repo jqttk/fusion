@@ -3,19 +3,32 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Fusion Sonic Companion</title>
+  <meta name="theme-color" content="#0C0C0C" />
+  <title>ФУЗИОН · Sonic Companion</title>
+  <link rel="stylesheet" href="design/styles.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header>
-    <h1>Fusion <span>Sonic Companion</span></h1>
-    <p id="stats" class="stats">lädt …</p>
+  <header class="site-header">
+    <div class="inner">
+      <img class="wordmark" src="design/assets/logo-wordmark.svg" alt="ФУЗИОН" />
+      <p class="fsn-kicker site-kicker">★ Sonic Companion</p>
+      <p class="stats" id="stats">lädt …</p>
+    </div>
   </header>
+
   <div class="controls">
-    <input id="search" type="search" placeholder="Act suchen …" autocomplete="off" />
-    <div id="type-filters" class="chips"></div>
+    <div class="inner">
+      <div class="search-field">
+        <span class="pfx">→</span>
+        <input id="search" type="search" placeholder="Act oder Genre suchen …" autocomplete="off" />
+      </div>
+      <div id="type-filters" class="chips"></div>
+    </div>
   </div>
+
   <main id="acts" class="acts"></main>
+
   <script src="app.js"></script>
 </body>
 </html>

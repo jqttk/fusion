@@ -1,0 +1,11 @@
+/* ============================================================
+   FONTS — Fusion 2026
+   ------------------------------------------------------------
+   • Inter      → headings + body + UI (the festival Timetable's
+     typeface, Inter-bold). The system face.
+   • Space Mono → numeric / meta labels (news indices 01/02, dates).
+   The ФУЗИОН wordmark is the real logo SVG (assets/logo-wordmark.svg),
+   so no display/stencil webfont is needed.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=Space+Mono:wght@400;700&display=swap');

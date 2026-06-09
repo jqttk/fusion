@@ -1,0 +1,51 @@
+/* ============================================================
+   TYPOGRAPHY — Fusion 2026
+   ------------------------------------------------------------
+   • Inter — headings, body, UI (the festival Timetable's typeface).
+     Loud display = heavy weights (800/900); body = 400–500.
+   • MONO (Space Mono) — news numbers (01, 02), dates, meta labels.
+   The display/heading voice is just heavy Inter, mixed-case, tight.
+   ============================================================ */
+
+:root {
+  /* ---- Families ------------------------------------------- */
+  --font-sans:     'Inter', system-ui, -apple-system, sans-serif;
+  --font-display:  var(--font-sans);   /* headings / display = heavy Inter */
+  --font-stencil:  var(--font-sans);   /* legacy alias → Inter */
+  --font-mono:     'Space Mono', ui-monospace, 'SFMono-Regular', monospace;
+
+  /* ---- Weights -------------------------------------------- */
+  --w-regular:  400; /* @kind font */
+  --w-medium:   500; /* @kind font */
+  --w-semibold: 600; /* @kind font */
+  --w-bold:     700; /* @kind font */
+  --w-extra:    800; /* @kind font */
+  --w-black:    900; /* @kind font */
+
+  /* ---- Fluid type scale (clamped) ------------------------- */
+  --fs-display:  clamp(3rem, 9vw, 7rem);       /* @kind font */
+  --fs-h1:       clamp(2.2rem, 5.2vw, 4rem);  /* @kind font */
+  --fs-h2:       clamp(1.7rem, 3.4vw, 2.6rem);/* @kind font */
+  --fs-h3:       clamp(1.35rem, 2.2vw, 1.8rem);/* @kind font */
+  --fs-h4:       1.2rem;     /* @kind font */
+  --fs-lead:     1.35rem;    /* @kind font */
+  --fs-body:     1rem;       /* @kind font */
+  --fs-small:    0.875rem;   /* @kind font */
+  --fs-meta:     0.8125rem;  /* @kind font */
+  --fs-micro:    0.6875rem;  /* @kind font */
+
+  /* ---- Line-height ---------------------------------------- */
+  --lh-stencil: 1.0;   /* @kind font */
+  --lh-tight:   1.05;  /* @kind font */
+  --lh-snug:    1.12;  /* @kind font */
+  --lh-head:    1.18;  /* @kind font */
+  --lh-body:    1.55;  /* @kind font */
+  --lh-loose:   1.7;   /* @kind font */
+
+  /* ---- Tracking ------------------------------------------- */
+  --ls-stencil:  -0.005em; /* @kind font */
+  --ls-tight:    -0.01em;  /* @kind font */
+  --ls-normal:    0em;     /* @kind font */
+  --ls-label:     0.16em;  /* @kind font */
+  --ls-kicker:    0.24em;  /* @kind font */
+}

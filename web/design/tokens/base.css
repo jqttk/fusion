@@ -1,0 +1,136 @@
+/* ============================================================
+   BASE — Fusion 2026  (raw / dark-first)
+   ------------------------------------------------------------
+   Element defaults + brand utility classes. Dark canvas, ochre
+   stencil headings, bone body. Tokens live in tokens/*.css.
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-body);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--w-regular);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* ---- Headings: heavy Inter, ochre, mixed-case, tight ----- */
+h1, h2, h3 {
+  margin: 0 0 0.4em;
+  color: var(--text-strong);
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: var(--lh-tight);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+h1 { font-size: var(--fs-h1); line-height: var(--lh-stencil); }
+h2 { font-size: var(--fs-h2); }
+h3 { font-size: var(--fs-h3); }
+h4 {
+  margin: 0 0 0.4em;
+  font-family: var(--font-sans); font-weight: var(--w-bold);
+  font-size: var(--fs-h4); color: var(--text-heading);
+  letter-spacing: 0;
+}
+
+p { margin: 0 0 1em; text-wrap: pretty; }
+p:last-child { margin-bottom: 0; }
+
+a { color: var(--accent); text-decoration: none; text-underline-offset: 3px; }
+a:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
+
+strong, b { font-weight: var(--w-bold); color: var(--text-heading); }
+
+hr {
+  border: none;
+  border-top: var(--bw-rule) solid var(--border-rule);
+  margin: var(--sp-6) 0;
+}
+
+::selection { background: var(--ochre); color: var(--ochre-ink); }
+
+/* ============================================================
+   BRAND UTILITY CLASSES
+   ============================================================ */
+
+/* Display / poster headline (heavy Inter, mixed-case) */
+.fsn-display {
+  font-family: var(--font-display);
+  font-weight: 900;
+  font-size: var(--fs-display);
+  line-height: var(--lh-stencil);
+  letter-spacing: -0.03em;
+  color: var(--text-strong);
+}
+
+/* Manifesto / statement — heavy Inter, ochre, set large */
+.fsn-statement {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-lead);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--ochre);
+}
+
+/* Stand-first / lead paragraph (grotesque) */
+.fsn-lead {
+  font-family: var(--font-sans);
+  font-size: var(--fs-lead);
+  line-height: 1.45;
+  color: var(--bone);
+  font-weight: var(--w-medium);
+}
+
+/* Mono uppercase label */
+.fsn-label {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  font-weight: var(--w-bold);
+  letter-spacing: var(--ls-label);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* Tiny spaced kicker (ochre) */
+.fsn-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  font-weight: var(--w-bold);
+  letter-spacing: var(--ls-kicker);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+/* Mono metadata (dates, indices, codes) */
+.fsn-meta {
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+
+/* Big mono index number, like the news 01 / 02 */
+.fsn-index {
+  font-family: var(--font-mono);
+  font-weight: var(--w-bold);
+  color: var(--accent);
+}
+
+/* Hard rule */
+.fsn-rule { border: none; border-top: var(--bw-rule) solid var(--border-rule); margin: 0; }
+
+/* Light inverse block (rare — posters/print) */
+.fsn-light { background: var(--surface-light); color: var(--text-on-light); }
+.fsn-light h1, .fsn-light h2, .fsn-light h3 { color: var(--black); }
+
+/* Layout container */
+.fsn-container { max-width: var(--container); margin-inline: auto; padding-inline: var(--page-pad); }

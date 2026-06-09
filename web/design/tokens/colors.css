@@ -1,0 +1,69 @@
+/* ============================================================
+   COLORS — Fusion 2026  (raw / dark-first)
+   ------------------------------------------------------------
+   Sampled from fusion-festival.de: a near-black canvas, one warm
+   ochre brand hue (#ECA14B — logo + manifesto), and bone-white
+   running text. Raw, rationed, DIY. No gradients, no decoration.
+   ============================================================ */
+
+:root {
+  /* ---- Canvas: near-black -------------------------------- */
+  --black:     #0C0C0C;  /* page canvas */
+  --black-2:   #161412;  /* raised / card surface */
+  --black-3:   #211E1A;  /* inset / hover surface */
+  --line:      #2C2823;  /* hairline rule on black */
+  --line-2:    #423C33;  /* stronger rule on black */
+
+  /* ---- Ochre: the one brand hue -------------------------- */
+  --ochre:       #ECA14B;  /* primary — logo, headings, CTA, accent */
+  --ochre-hover: #F2B062;  /* lighter on hover (on dark) */
+  --ochre-press: #D98B33;  /* deeper on press */
+  --ochre-dim:   #8A6634;  /* muted ochre / disabled */
+  --ochre-ink:   #1A1206;  /* text ON ochre fills (near-black) */
+
+  /* ---- Bone: warm cream off-white (sampled) -------------- */
+  --bone:      #FCF0D8;  /* primary cream — headings, nav, strong text */
+  --bone-2:    #E9DCC4;  /* running text */
+  --ash:       #C9B49F;  /* muted / captions (warm) */
+  --ash-2:     #7E7361;  /* faint / disabled */
+
+  /* ---- Olive: muted khaki tile surface (sampled) --------- */
+  --olive:     #B4B27E;  /* category tiles / colour-block surface */
+  --olive-ink: #FCF0D8;  /* cream text on olive */
+
+  /* ---- Rare light inverse (posters/print) ---------------- */
+  --paper:     #F2ECE0;  /* warm bone paper for inverse blocks */
+
+  /* ---- Functional (sparse) ------------------------------- */
+  --ok:        #7FA86A;  /* confirmation, desaturated to fit */
+  --alarm:     #D6573B;  /* error / warning, raw red-orange */
+
+  /* ============================================================
+     SEMANTIC ALIASES — reference these in components
+     ============================================================ */
+  --bg-page:        var(--black);
+  --bg-sunken:      #060606;
+  --surface-card:   var(--black-2);
+  --surface-inset:  var(--black-3);
+  --surface-tile:   var(--olive);
+  --surface-light:  var(--paper);
+
+  --text-strong:    var(--ochre);   /* headings / display lead in ochre */
+  --text-heading:   var(--bone);    /* alt: bone headings */
+  --text-body:      var(--bone-2);  /* running copy */
+  --text-muted:     var(--ash);
+  --text-faint:     var(--ash-2);
+  --text-on-ochre:  var(--ochre-ink);
+  --text-on-light:  var(--black);
+
+  --accent:         var(--ochre);
+  --accent-hover:   var(--ochre-hover);
+  --accent-press:   var(--ochre-press);
+  --accent-dim:     var(--ochre-dim);
+
+  --border-strong:  var(--ochre);
+  --border-rule:    var(--line);
+  --border-soft:    var(--line);
+
+  --focus-ring:     var(--ochre);
+}
