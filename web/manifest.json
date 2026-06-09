@@ -1,0 +1,13 @@
+{
+  "name": "Discover Fusion",
+  "short_name": "Discover Fusion",
+  "description": "Genre-, BPM- & Discovery-Begleitung für das Fusion Festival",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0C0C0C",
+  "theme_color": "#0C0C0C",
+  "icons": [
+    { "src": "design/assets/logo-wordmark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
