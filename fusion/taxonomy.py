@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 # Canonical genre -> family. Seed set covering common electronic + band genres
 # present in the Fusion lineup. Grows over time via the unmapped-tag review list.
 GENRE_FAMILY: dict[str, str] = {
@@ -80,3 +82,54 @@ def normalize_tags(tags: list[str]) -> dict:
             genre_family = fam
             break
     return {"genres_fine": genres_fine, "genre_family": genre_family, "unmapped": unmapped}
+
+
+# Genre-typical BPM per family: (value, low, high). Ambient has no meaningful BPM.
+FAMILY_BPM: dict[str, tuple[int, int, int]] = {
+    "Techno": (132, 125, 140),
+    "House": (124, 118, 128),
+    "DnB/Breaks": (172, 160, 176),
+    "Dub/Reggae": (75, 60, 90),
+    "Bass/Club": (140, 130, 150),
+    "Trance/Psy": (140, 134, 145),
+    "Ambient/Downtempo": (0, 0, 0),  # sentinel -> reported as None
+    "Electro/IDM": (128, 118, 140),
+    "Band/Live": (0, 0, 0),
+    "Electronic": (124, 110, 140),
+}
+
+FAMILY_ENERGY: dict[str, str] = {
+    "Techno": "treibend",
+    "House": "treibend",
+    "DnB/Breaks": "ekstatisch",
+    "Dub/Reggae": "mittel",
+    "Bass/Club": "ekstatisch",
+    "Trance/Psy": "ekstatisch",
+    "Ambient/Downtempo": "ruhig",
+    "Electro/IDM": "mittel",
+    "Band/Live": "mittel",
+    "Electronic": "mittel",
+}
+
+_BPM_TAG_RE = re.compile(r"\b(\d{2,3})\s*bpm\b")
+
+
+def estimate_bpm(genre_family: str, genres_fine: list[str], tags: list[str]) -> dict:
+    """Estimate BPM. An explicit '<n> bpm' tag wins (source=tag, high);
+    otherwise a genre-typical value from the family (source=genre, mid);
+    families without meaningful tempo (Ambient, Band/Live, Other) -> None.
+    """
+    for tag in tags:
+        m = _BPM_TAG_RE.search(tag)
+        if m:
+            value = int(m.group(1))
+            return {"value": value, "range": [value, value], "confidence": "high", "source": "tag"}
+    band = FAMILY_BPM.get(genre_family)
+    if not band or band[0] == 0:
+        return {"value": None, "range": None, "confidence": "low", "source": "none"}
+    value, lo, hi = band
+    return {"value": value, "range": [lo, hi], "confidence": "mid", "source": "genre"}
+
+
+def estimate_energy(genre_family: str) -> str:
+    return FAMILY_ENERGY.get(genre_family, "mittel")
