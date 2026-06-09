@@ -490,6 +490,27 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 }
 .nn-more:hover { text-decoration: underline; }
 
+/* ---- Legal page (Impressum / Datenschutz) ------------------ */
+.legal { max-width: 760px; padding-bottom: var(--sp-8); line-height: 1.7; color: var(--text-muted); }
+.legal h2 {
+  font-family: var(--font-display); font-weight: 700; text-transform: uppercase;
+  letter-spacing: 0.02em; color: var(--ochre); margin: var(--sp-7) 0 var(--sp-3); font-size: 20px;
+}
+.legal p { margin: 0 0 var(--sp-4); }
+.legal ul { margin: 0 0 var(--sp-4); padding-left: 1.2em; }
+.legal li { margin: 0 0 var(--sp-3); }
+.legal strong { color: var(--bone-2); }
+.legal a { color: var(--ash); }
+.legal a:hover { color: var(--ochre); }
+.legal code {
+  font-family: var(--font-mono); font-size: 0.9em; color: var(--bone-2);
+  background: var(--surface-inset); padding: 1px 5px;
+}
+.legal-note { font-family: var(--font-mono); font-size: 12px; color: var(--text-faint); }
+.legal-back { font-family: var(--font-mono); font-size: 13px; margin-bottom: var(--sp-5); }
+.legal-back--bottom { margin-top: var(--sp-7); }
+.legal-rule { border: none; border-top: var(--bw-hair) solid var(--line); margin: var(--sp-8) 0; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
