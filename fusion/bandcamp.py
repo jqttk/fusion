@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import json
+import re
 import time
 from pathlib import Path
 
@@ -39,3 +41,27 @@ def fetch_bandcamp(
     cache_path.write_text(html, encoding="utf-8")
     time.sleep(RATE_LIMIT_SECONDS)
     return html
+
+
+_KEYWORDS_RE = re.compile(r'"keywords"\s*:\s*(\[[^\]]*\])')
+
+
+def extract_tags(html: str) -> list[str]:
+    """Extract genre tags from a Bandcamp page's ld+json `keywords` array.
+
+    Returns lowercased tags in page order, deduped. Empty if none found.
+    (The last keyword is often a location, not a genre; the taxonomy step
+    decides what is a real genre — here we just return the raw tags.)
+    """
+    match = _KEYWORDS_RE.search(html)
+    if not match:
+        return []
+    try:
+        raw = json.loads(match.group(1))
+    except json.JSONDecodeError:
+        return []
+    seen: dict[str, None] = {}
+    for tag in raw:
+        if isinstance(tag, str) and tag.strip():
+            seen.setdefault(tag.strip().lower(), None)
+    return list(seen)
