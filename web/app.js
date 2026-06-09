@@ -34,6 +34,9 @@ async function load() {
     wireTabs();
     wireSearch();
     wireModal();
+    window.addEventListener("resize", () => {
+      if (!document.getElementById("view-overview").classList.contains("hidden")) renderOverview();
+    });
     renderOverview();
     renderActs();
   } catch (err) {
@@ -62,44 +65,99 @@ function setTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.getElementById("view-overview").classList.toggle("hidden", name !== "overview");
   document.getElementById("view-acts").classList.toggle("hidden", name !== "acts");
+  if (name === "overview") renderOverview();
 }
 
-/* ---------------- Overview: genre landscape ---------------- */
+/* ---------------- Overview: genre treemap ---------------- */
+// Area-proportional squarified treemap -> [{d, x, y, w, h}]
+function squarifiedTreemap(items, width, height) {
+  const nodes = items.filter((d) => d.value > 0).sort((a, b) => b.value - a.value);
+  const total = nodes.reduce((s, d) => s + d.value, 0) || 1;
+  const scale = (width * height) / total;
+  const areas = nodes.map((d) => d.value * scale);
+  const rects = [];
+  let x = 0, y = 0, w = width, h = height, i = 0, row = [], rowAreas = [];
+  const worst = (arr, len) => {
+    const sum = arr.reduce((s, a) => s + a, 0);
+    const mx = Math.max(...arr), mn = Math.min(...arr);
+    const len2 = len * len, sum2 = sum * sum;
+    return Math.max((len2 * mx) / sum2, sum2 / (len2 * mn));
+  };
+  const place = () => {
+    const sum = rowAreas.reduce((s, a) => s + a, 0);
+    if (w >= h) {
+      const rw = sum / h; let cy = y;
+      for (let j = 0; j < row.length; j++) { const rh = rowAreas[j] / rw; rects.push({ d: row[j], x, y: cy, w: rw, h: rh }); cy += rh; }
+      x += rw; w -= rw;
+    } else {
+      const rh = sum / w; let cx = x;
+      for (let j = 0; j < row.length; j++) { const rw = rowAreas[j] / rh; rects.push({ d: row[j], x: cx, y, w: rw, h: rh }); cx += rw; }
+      y += rh; h -= rh;
+    }
+    row = []; rowAreas = [];
+  };
+  while (i < areas.length) {
+    const len = Math.min(w, h);
+    const a = areas[i];
+    if (row.length === 0 || worst(rowAreas.concat(a), len) <= worst(rowAreas, len)) {
+      row.push(nodes[i]); rowAreas.push(a); i++;
+    } else place();
+  }
+  if (row.length) place();
+  return rects;
+}
+
 function renderOverview() {
+  buildGenreHead();
   const root = document.getElementById("genre-landscape");
   root.replaceChildren();
-  const fams = Object.entries(FAMILIES).sort((a, b) => b[1].count - a[1].count);
-  const max = fams.length ? fams[0][1].count : 1;
-  for (const [fam, info] of fams) {
-    const block = el("div", "fam-block");
+  const W = root.clientWidth || 900;
+  const H = Math.min(620, Math.max(340, Math.round(W * 0.52)));
+  root.style.height = H + "px";
 
-    const head = el("button", "fam-head" + (expandedFamily === fam ? " open" : ""));
-    head.type = "button";
-    const bar = el("span", "fam-bar");
-    bar.style.width = `${Math.max(8, Math.round((info.count / max) * 100))}%`;
-    const label = el("span", "fam-label");
-    label.append(el("span", "fam-name", fam), el("span", "fam-count", String(info.count)));
-    head.append(bar, label);
-    head.onclick = () => { expandedFamily = expandedFamily === fam ? null : fam; renderOverview(); };
-    block.appendChild(head);
-
-    if (expandedFamily === fam) {
-      const subs = el("div", "subs");
-      subs.appendChild(genreChip(`Alle ${fam}`, info.count, () => setFilter({ family: fam, genre: null })));
-      for (const [g, c] of Object.entries(info.subgenres).sort((a, b) => b[1] - a[1])) {
-        subs.appendChild(genreChip(g, c, () => setFilter({ genre: g, family: null })));
-      }
-      block.appendChild(subs);
-    }
-    root.appendChild(block);
+  let items, kind;
+  if (expandedFamily && FAMILIES[expandedFamily]) {
+    kind = "genre";
+    items = Object.entries(FAMILIES[expandedFamily].subgenres).map(([g, c]) => ({ key: g, label: g, value: c }));
+  } else {
+    kind = "family";
+    items = Object.entries(FAMILIES).map(([f, info]) => ({ key: f, label: f, value: info.count }));
+  }
+  const maxV = items.reduce((m, d) => Math.max(m, d.value), 1);
+  for (const r of squarifiedTreemap(items, W, H)) {
+    const tile = el("button", "tm-tile");
+    tile.type = "button";
+    tile.style.left = r.x + "px";
+    tile.style.top = r.y + "px";
+    tile.style.width = Math.max(0, r.w - 3) + "px";
+    tile.style.height = Math.max(0, r.h - 3) + "px";
+    const frac = r.d.value / maxV;
+    tile.style.background = `rgba(236, 161, 75, ${(0.05 + 0.22 * frac).toFixed(3)})`;
+    const inner = el("span", "tm-inner");
+    inner.appendChild(el("span", "tm-name", r.d.label));
+    if (r.w >= 78 && r.h >= 46) inner.appendChild(el("span", "tm-count", String(r.d.value)));
+    tile.appendChild(inner);
+    if (kind === "family") tile.onclick = () => { expandedFamily = r.d.key; renderOverview(); };
+    else tile.onclick = () => setFilter({ genre: r.d.key, family: null });
+    root.appendChild(tile);
   }
 }
-function genreChip(text, count, onClick) {
-  const c = el("button", "sub-chip");
-  c.type = "button";
-  c.append(el("span", null, text), el("span", "sub-count", String(count)));
-  c.onclick = onClick;
-  return c;
+
+function buildGenreHead() {
+  const head = document.getElementById("genre-head");
+  head.replaceChildren();
+  if (expandedFamily) {
+    const back = el("button", "crumb-back", "← Alle Familien");
+    back.type = "button";
+    back.onclick = () => { expandedFamily = null; renderOverview(); };
+    const title = el("span", "crumb-title", expandedFamily);
+    const allBtn = el("button", "crumb-all", `Alle ${expandedFamily} Acts →`);
+    allBtn.type = "button";
+    allBtn.onclick = () => setFilter({ family: expandedFamily, genre: null });
+    head.append(back, title, allBtn);
+  } else {
+    head.appendChild(el("p", "fsn-label", "Genre-Landschaft — Blockgröße = Anzahl Acts · Familie öffnen"));
+  }
 }
 
 /* ---------------- Filters ---------------- */
