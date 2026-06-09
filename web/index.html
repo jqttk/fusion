@@ -24,6 +24,7 @@
         <button class="tab" data-tab="acts" type="button" data-i18n="tab_acts">Acts</button>
         <button class="tab" data-tab="discover" type="button" data-i18n="tab_discover">Entdecken</button>
         <button class="tab" data-tab="plan" type="button" data-i18n="tab_plan">Mein Plan ★</button>
+        <button class="tab" data-tab="map" type="button" data-i18n="tab_map">Karte</button>
       </nav>
     </div>
   </header>
@@ -75,9 +76,19 @@
   <!-- MEIN PLAN -->
   <main id="view-plan" class="view hidden">
     <div class="inner">
-      <p class="fsn-meta result-count" id="plan-count"></p>
+      <div id="tt-banner" class="tt-banner hidden"></div>
+      <div class="plan-head">
+        <p class="fsn-meta result-count" id="plan-count"></p>
+        <button id="ics-export" class="ics-btn hidden" type="button">Kalender (.ics)</button>
+      </div>
+      <div id="plan-timeline" class="timeline"></div>
       <div id="plan-acts" class="acts"></div>
     </div>
+  </main>
+
+  <!-- KARTE / WEGE -->
+  <main id="view-map" class="view hidden">
+    <div class="inner"><div id="map-root" class="map-root"></div></div>
   </main>
 
   <!-- ACT DETAIL MODAL -->

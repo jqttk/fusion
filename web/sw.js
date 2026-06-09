@@ -1,11 +1,12 @@
 /* Discover Fusion — offline service worker */
-const CACHE = "discover-fusion-v2";
+const CACHE = "discover-fusion-v3";
 const ASSETS = [
   "./",
   "index.html",
   "app.js",
   "styles.css",
   "data.json",
+  "timetable.json",
   "manifest.json",
   "design/styles.css",
   "design/tokens/fonts.css",
