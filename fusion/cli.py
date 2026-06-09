@@ -5,6 +5,7 @@ from pathlib import Path
 
 from fusion.build import build_dataset, write_dataset
 from fusion.enrich import enrich_acts
+from fusion.links import enrich_links
 from fusion.fetch import fetch_program
 from fusion.parse import parse_acts
 from fusion.similar import compute_similar
@@ -16,6 +17,7 @@ def main(force: bool = False) -> None:
     html = fetch_program(force=force)
     acts = parse_acts(html)
     review = enrich_acts(acts)
+    links_added = enrich_links(acts)
     compute_similar(acts)
     data = build_dataset(acts)
     write_dataset(data)
@@ -33,6 +35,7 @@ def main(force: bool = False) -> None:
         f"| with_genre {c['with_genre']} | similar {sum(1 for a in acts if a.similar)} -> web/data.json"
     )
     print(f"{len(ranked)} unmapped tags -> {REVIEW_PATH}")
+    print(f"+links: spotify {links_added['added_spotify']} · soundcloud {links_added['added_soundcloud']}")
 
 
 if __name__ == "__main__":
