@@ -1,0 +1,18 @@
+[project]
+name = "fusion-companion"
+version = "0.1.0"
+description = "Fusion Festival Sonic Companion — data pipeline & static app"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.27",
+    "selectolax>=0.3.21",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

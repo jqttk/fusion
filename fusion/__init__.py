@@ -1,0 +1,1 @@
+"""Fusion Festival Sonic Companion."""
