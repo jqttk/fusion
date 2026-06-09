@@ -4,13 +4,19 @@ let activeType = "Alle";
 let query = "";
 
 async function load() {
-  const res = await fetch("data.json");
-  const data = await res.json();
-  ALL = data.acts;
-  document.getElementById("stats").textContent =
-    `${data.counts.total} Acts · ${data.counts.music} Musik · ${Object.keys(data.counts.by_type).length} Typen`;
-  buildTypeFilters(data.counts.by_type);
-  render();
+  try {
+    const res = await fetch("data.json");
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    ALL = data.acts;
+    document.getElementById("stats").textContent =
+      `${data.counts.total} Acts · ${data.counts.music} Musik · ${Object.keys(data.counts.by_type).length} Typen`;
+    buildTypeFilters(data.counts.by_type);
+    render();
+  } catch (err) {
+    document.getElementById("stats").textContent =
+      `Konnte data.json nicht laden (${err.message}). Tipp: über einen lokalen Server öffnen, z.B. \`uv run python -m http.server 8000 --directory web\`.`;
+  }
 }
 
 function buildTypeFilters(byType) {

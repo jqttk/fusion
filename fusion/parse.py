@@ -20,7 +20,7 @@ def parse_nav(html: str) -> list[dict]:
         if heading is None:
             continue
         name = heading.text(strip=True)
-        slug = anchor.attributes.get("href", "").lstrip("#")
+        slug = anchor.attributes.get("href", "").removeprefix("#")
         badge = anchor.css_first("div.rounded-lg")
         type_ = badge.text(strip=True) if badge is not None else ""
         entries.append({"name": name, "type": type_, "slug": slug})

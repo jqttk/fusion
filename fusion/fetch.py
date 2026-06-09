@@ -5,7 +5,7 @@ from pathlib import Path
 import httpx
 
 PROGRAM_URL = "https://fusion-festival.de/de/program"
-DEFAULT_CACHE = Path("cache/program.html")
+DEFAULT_CACHE = Path(__file__).resolve().parent.parent / "cache" / "program.html"
 USER_AGENT = "fusion-sonic-companion/0.1 (personal, non-commercial)"
 
 
