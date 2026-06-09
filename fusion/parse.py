@@ -4,6 +4,8 @@ from urllib.parse import urlparse
 
 from selectolax.parser import HTMLParser
 
+from fusion.models import Act, MUSIC_TYPES
+
 
 def parse_nav(html: str) -> list[dict]:
     """Extract one entry per act from the navigation list.
@@ -71,3 +73,21 @@ def parse_detail_links(html: str) -> dict[str, dict[str, str]]:
             platform = _platform_for(href)
             result[current].setdefault(platform, href)
     return result
+
+
+def parse_acts(html: str) -> list[Act]:
+    nav = parse_nav(html)
+    links_by_name = parse_detail_links(html)
+    acts: list[Act] = []
+    for entry in nav:
+        name = entry["name"]
+        acts.append(
+            Act(
+                name=name,
+                slug=entry["slug"],
+                type=entry["type"],
+                is_music=entry["type"] in MUSIC_TYPES,
+                links=links_by_name.get(name, {}),
+            )
+        )
+    return acts
