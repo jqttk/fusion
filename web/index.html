@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#0C0C0C" />
-  <title>ФУЗИОН · Sonic Companion</title>
+  <title>Discover Fusion · ФУЗИОН</title>
   <link rel="stylesheet" href="design/styles.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -12,11 +12,12 @@
   <header class="site-header">
     <div class="inner">
       <img class="wordmark" src="design/assets/logo-wordmark.svg" alt="ФУЗИОН" />
-      <p class="fsn-kicker site-kicker">★ Sonic Companion</p>
+      <p class="fsn-kicker site-kicker">★ Discover Fusion</p>
       <p class="stats" id="stats">lädt …</p>
       <nav class="tabs" id="tabs">
         <button class="tab active" data-tab="overview" type="button">Übersicht</button>
         <button class="tab" data-tab="acts" type="button">Acts</button>
+        <button class="tab" data-tab="plan" type="button">Mein Plan ★</button>
       </nav>
     </div>
   </header>
@@ -42,12 +43,22 @@
           <div class="filter-block"><span class="fsn-label">Typ</span><div id="f-type" class="chips"></div></div>
           <div class="filter-block"><span class="fsn-label">Richtung</span><div id="f-energy" class="chips"></div></div>
           <div class="filter-block"><span class="fsn-label">BPM</span><div id="f-bpm" class="chips"></div></div>
+          <div class="filter-block"><span class="fsn-label">Hörbar</span><div id="f-hoerbar" class="chips"></div></div>
+          <div class="filter-block"><span class="fsn-label">Sortierung</span><div id="f-sort" class="chips"></div></div>
         </div>
       </div>
     </div>
     <div class="inner">
       <p class="fsn-meta result-count" id="result-count"></p>
       <div id="acts" class="acts"></div>
+    </div>
+  </main>
+
+  <!-- MEIN PLAN: favorites -->
+  <main id="view-plan" class="view hidden">
+    <div class="inner">
+      <p class="fsn-meta result-count" id="plan-count"></p>
+      <div id="plan-acts" class="acts"></div>
     </div>
   </main>
 

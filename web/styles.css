@@ -231,6 +231,25 @@
 .sim-meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); white-space: nowrap; }
 .sim-row[disabled] { opacity: 0.5; cursor: default; }
 
+/* ---- Favorites (Mein Plan) --------------------------------- */
+.act { position: relative; }
+.act .act__kicker { padding-right: var(--sp-5); }
+.fav {
+  position: absolute; top: var(--sp-3); right: var(--sp-3);
+  background: none; border: none; cursor: pointer;
+  font-size: 18px; line-height: 1; color: var(--text-faint); padding: 2px 4px; z-index: 1;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+.fav:hover, .fav.on { color: var(--ochre); }
+.modal-fav {
+  display: inline-block; margin: 0 0 var(--sp-3);
+  font-family: var(--font-mono); font-weight: var(--w-bold); font-size: 12px;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  background: none; border: var(--bw-hair) solid var(--line-2); color: var(--bone-2);
+  padding: 6px 12px; cursor: pointer; transition: all var(--dur-fast) var(--ease-out);
+}
+.modal-fav:hover, .modal-fav.on { border-color: var(--ochre); color: var(--ochre); }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }

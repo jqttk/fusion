@@ -11,13 +11,34 @@ let ALL = [];
 let BY_SLUG = {};
 let FAMILIES = {};            // family -> { count, subgenres: {genre: count} }
 let expandedFamily = null;
-let filters = { q: "", type: "Alle", energy: null, bpm: null, family: null, genre: null };
+let filters = { q: "", type: "Alle", energy: null, bpm: null, family: null, genre: null, hoerbar: false, sort: "az" };
+let FAVS = new Set(JSON.parse(localStorage.getItem("fusion:favs") || "[]"));
 
 function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
   if (text != null) e.textContent = text;
   return e;
+}
+
+function toggleFav(slug) {
+  if (FAVS.has(slug)) FAVS.delete(slug); else FAVS.add(slug);
+  localStorage.setItem("fusion:favs", JSON.stringify([...FAVS]));
+}
+
+function favStar(act) {
+  const btn = el("button", "fav" + (FAVS.has(act.slug) ? " on" : ""), FAVS.has(act.slug) ? "★" : "☆");
+  btn.type = "button";
+  btn.setAttribute("aria-label", "Zu Mein Plan");
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    toggleFav(act.slug);
+    const on = FAVS.has(act.slug);
+    btn.classList.toggle("on", on);
+    btn.textContent = on ? "★" : "☆";
+    if (!document.getElementById("view-plan").classList.contains("hidden")) renderPlan();
+  };
+  return btn;
 }
 
 async function load() {
@@ -65,7 +86,9 @@ function setTab(name) {
   document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
   document.getElementById("view-overview").classList.toggle("hidden", name !== "overview");
   document.getElementById("view-acts").classList.toggle("hidden", name !== "acts");
+  document.getElementById("view-plan").classList.toggle("hidden", name !== "plan");
   if (name === "overview") renderOverview();
+  if (name === "plan") renderPlan();
 }
 
 /* ---------------- Overview: genre treemap ---------------- */
@@ -177,6 +200,16 @@ function buildFilterChips(byType) {
   bpmWrap.replaceChildren();
   bpmWrap.appendChild(filterChip("Alle", () => filters.bpm === null, () => { filters.bpm = null; afterFilter(); }));
   for (const r of BPM_RANGES) bpmWrap.appendChild(filterChip(r.label, () => filters.bpm === r.key, () => { filters.bpm = r.key; afterFilter(); }));
+
+  const hoWrap = document.getElementById("f-hoerbar");
+  hoWrap.replaceChildren();
+  hoWrap.appendChild(filterChip("Nur hörbar", () => filters.hoerbar, () => { filters.hoerbar = !filters.hoerbar; afterFilter(); }));
+
+  const sortWrap = document.getElementById("f-sort");
+  sortWrap.replaceChildren();
+  for (const [key, label] of [["az", "A–Z"], ["bpmAsc", "BPM ↑"], ["bpmDesc", "BPM ↓"]]) {
+    sortWrap.appendChild(filterChip(label, () => filters.sort === key, () => { filters.sort = key; afterFilter(); }));
+  }
 }
 function filterChip(label, isActive, onClick) {
   const c = el("button", "chip" + (isActive() ? " active" : ""), label);
@@ -195,6 +228,9 @@ function buildFilterChipsActiveState() {
     const r = BPM_RANGES.find((x) => x.label === c.textContent);
     c.classList.toggle("active", (filters.bpm === null && c.textContent === "Alle") || (r && r.key === filters.bpm));
   });
+  document.querySelectorAll("#f-hoerbar .chip").forEach((c) => c.classList.toggle("active", filters.hoerbar));
+  const SORT_LABELS = { "A–Z": "az", "BPM ↑": "bpmAsc", "BPM ↓": "bpmDesc" };
+  document.querySelectorAll("#f-sort .chip").forEach((c) => c.classList.toggle("active", SORT_LABELS[c.textContent] === filters.sort));
 }
 function afterFilter() { syncChips(); updateActiveFilter(); renderActs(); }
 
@@ -237,13 +273,24 @@ function matches(act) {
     const v = act.bpm && act.bpm.value;
     if (!v || !r.test(v)) return false;
   }
+  if (f.hoerbar && !((act.links || {}).spotify || (act.links || {}).soundcloud)) return false;
   return true;
+}
+
+function sortActs(list) {
+  const s = filters.sort;
+  return list.sort((a, b) => {
+    if (s === "az") return a.name.localeCompare(b.name);
+    const av = (a.bpm && a.bpm.value) || (s === "bpmAsc" ? 9999 : -1);
+    const bv = (b.bpm && b.bpm.value) || (s === "bpmAsc" ? 9999 : -1);
+    return s === "bpmAsc" ? av - bv : bv - av;
+  });
 }
 
 /* ---------------- Acts grid ---------------- */
 function renderActs() {
   const main = document.getElementById("acts");
-  const shown = ALL.filter(matches);
+  const shown = sortActs(ALL.filter(matches));
   document.getElementById("result-count").textContent = `${shown.length} Acts`;
   main.replaceChildren();
   if (shown.length === 0) {
@@ -253,11 +300,24 @@ function renderActs() {
   for (const act of shown) main.appendChild(renderCard(act));
 }
 
+function renderPlan() {
+  const main = document.getElementById("plan-acts");
+  const favs = sortActs(ALL.filter((a) => FAVS.has(a.slug)));
+  document.getElementById("plan-count").textContent = `${favs.length} Favoriten`;
+  main.replaceChildren();
+  if (favs.length === 0) {
+    main.appendChild(el("div", "empty", "Noch keine Favoriten — tippe ★ auf einer Act-Karte."));
+    return;
+  }
+  for (const act of favs) main.appendChild(renderCard(act));
+}
+
 function renderCard(act) {
   const card = el("article", "act");
   card.tabIndex = 0;
   card.onclick = () => openModal(act);
   card.onkeydown = (e) => { if (e.key === "Enter") openModal(act); };
+  card.appendChild(favStar(act));
 
   const kicker = el("div", "act__kicker");
   kicker.appendChild(el("span", "act__type", `★ ${act.type || "—"}`));
@@ -321,6 +381,17 @@ function openModal(act) {
   panel.appendChild(kicker);
 
   panel.appendChild(el("h2", "modal-title", act.name));
+
+  const mfav = el("button", "modal-fav" + (FAVS.has(act.slug) ? " on" : ""), FAVS.has(act.slug) ? "★ In Mein Plan" : "☆ Zu Mein Plan");
+  mfav.type = "button";
+  mfav.onclick = () => {
+    toggleFav(act.slug);
+    const on = FAVS.has(act.slug);
+    mfav.classList.toggle("on", on);
+    mfav.textContent = on ? "★ In Mein Plan" : "☆ Zu Mein Plan";
+    if (!document.getElementById("view-plan").classList.contains("hidden")) renderPlan();
+  };
+  panel.appendChild(mfav);
 
   if (act.genres_fine && act.genres_fine.length) {
     const tags = el("div", "act__tags");
