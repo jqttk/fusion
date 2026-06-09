@@ -321,6 +321,9 @@ Kommt mit den offiziellen Daten — **kein Hand-Authoring nötig**:
   Lost&Found + Pfand-Tracker, Wasser-Radar + Hydration-Nudges, Gruppen-Check-in + Self-Care-Nudges.
 - **Anreise/Carpool-Planer** + Bändchen-Info-Hub (teilbarer Text-Snippet).
 - **Buddy-Treffpunkt-Vorschläge** aus geteiltem Geschmack (nach QR-Handoff).
+- **Landingpage / Einstiegsseite** — Begrüßung + Branding vor dem Dashboard.
+- **Act-Detailansicht** — Act/Karte anklicken → eigene Ansicht/Panel mit allen Infos (Sonic Profile,
+  alle Links, „Andere Leute hören auch"). Kern davon liefert die Sonic-Profile-Karte aus Plan 2.
 
 ### 14.4 Out-of-scope (bewusst verworfen)
 
