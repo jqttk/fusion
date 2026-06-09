@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from typing import Callable
 
-from fusion.bandcamp import extract_tags, fetch_bandcamp
+from fusion.bandcamp import act_tags, fetch_bandcamp
 from fusion.models import Act
 from fusion.taxonomy import estimate_bpm, estimate_energy, normalize_tags
 
@@ -26,10 +26,7 @@ def enrich_acts(acts: list[Act], fetcher: Fetcher = fetch_bandcamp) -> dict:
         url = act.links.get("bandcamp")
         if not url:
             continue
-        html = fetcher(act.slug, url)
-        if not html:
-            continue
-        tags = extract_tags(html)
+        tags = act_tags(act.slug, url, fetcher)
         if not tags:
             continue
         norm = normalize_tags(tags)
