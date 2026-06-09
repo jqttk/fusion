@@ -49,39 +49,25 @@ def _platform_for(url: str) -> str:
 def parse_detail_links(html: str) -> dict[str, dict[str, str]]:
     """Map act name -> {platform: url} from the detail blocks.
 
-    A detail block is an <h4 class="text-4xl-regular"> (act name) followed by
-    <a target="_blank"> links until the next such <h4>. We walk siblings from
-    each heading to collect its links, stopping at the next detail heading.
-
-    Note: selectolax's grouped CSS selector (comma-separated) does NOT return
-    nodes in document order in this version — it batches by selector. We use
-    the sibling-walking fallback instead.
+    A detail block is an <h4 class="text-4xl-regular"> (the act name) sitting in
+    a header row; its platform links are <a target="_blank"> elements that appear
+    later in document order, until the next detail <h4>. We walk the whole tree in
+    document order (selectolax's grouped CSS selector does NOT preserve document
+    order in this version) and attribute each link to the most recent heading.
     """
     tree = HTMLParser(html)
     result: dict[str, dict[str, str]] = {}
-    for heading in tree.css("h4.text-4xl-regular"):
-        name = heading.text(strip=True)
-        result.setdefault(name, {})
-        sib = heading.next
-        while sib is not None:
-            # Stop at the next detail heading
-            if sib.tag == "h4" and sib.css_matches(".text-4xl-regular"):
-                break
-            for anchor in sib.css('a[target="_blank"]'):
-                href = anchor.attributes.get("href", "") or ""
-                if not href.startswith("http"):
-                    continue
-                platform = _platform_for(href)
-                result[name].setdefault(platform, href)
-            # Also check if the sibling itself is an anchor
-            if sib.tag == "a":
-                try:
-                    if sib.attributes.get("target") == "_blank":
-                        href = sib.attributes.get("href", "") or ""
-                        if href.startswith("http"):
-                            platform = _platform_for(href)
-                            result[name].setdefault(platform, href)
-                except Exception:
-                    pass
-            sib = sib.next
+    current: str | None = None
+    for node in tree.root.traverse(include_text=False):
+        if node.tag == "h4" and node.css_matches(".text-4xl-regular"):
+            current = node.text(strip=True)
+            result.setdefault(current, {})
+        elif node.tag == "a" and current is not None:
+            if node.attributes.get("target") != "_blank":
+                continue
+            href = node.attributes.get("href", "") or ""
+            if not href.startswith("http"):
+                continue
+            platform = _platform_for(href)
+            result[current].setdefault(platform, href)
     return result
