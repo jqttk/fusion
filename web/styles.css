@@ -18,3 +18,7 @@ h1 span { color:var(--accent); font-weight:600; }
 .act .links { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
 .act .links a { font-size:11px; text-decoration:none; color:var(--accent); border:1px solid var(--line); border-radius:6px; padding:2px 8px; }
 .empty { color:var(--muted); padding:24px 16px; text-align:center; }
+.act .meta { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:8px; }
+.act .genre { font-size:11px; border:1px solid rgba(126,200,255,.45); color:var(--accent); border-radius:5px; padding:1px 7px; }
+.act .bpm { font-size:11px; font-weight:700; color:var(--fg); }
+.act .energy { font-size:11px; color:var(--muted); }
