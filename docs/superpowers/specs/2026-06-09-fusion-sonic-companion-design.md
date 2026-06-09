@@ -322,8 +322,11 @@ Kommt mit den offiziellen Daten — **kein Hand-Authoring nötig**:
 - **Anreise/Carpool-Planer** + Bändchen-Info-Hub (teilbarer Text-Snippet).
 - **Buddy-Treffpunkt-Vorschläge** aus geteiltem Geschmack (nach QR-Handoff).
 - **Landingpage / Einstiegsseite** — Begrüßung + Branding vor dem Dashboard.
-- **Act-Detailansicht** — Act/Karte anklicken → eigene Ansicht/Panel mit allen Infos (Sonic Profile,
-  alle Links, „Andere Leute hören auch"). Kern davon liefert die Sonic-Profile-Karte aus Plan 2.
+- **Act-Detailansicht** — Act/Karte anklicken → eigene Ansicht/Panel mit allen Infos: Sonic Profile,
+  **verbundene Socials/Plattform-Links** (Instagram/Spotify/SoundCloud/Bandcamp/YouTube, ggf. mit Icons/
+  Embeds), „Andere Leute hören auch", und **wann/wo sie spielen** (Set-Zeit + Floor — kommt mit dem
+  offiziellen Timetable, Abschnitt 3.1/14.2; bis dahin als „noch nicht veröffentlicht" markiert).
+  Kern liefert die Sonic-Profile-Karte aus Plan 2.
 
 ### 14.4 Out-of-scope (bewusst verworfen)
 
