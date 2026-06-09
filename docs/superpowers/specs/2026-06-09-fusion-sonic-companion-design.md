@@ -318,6 +318,16 @@ Kommt mit den offiziellen Daten — **kein Hand-Authoring nötig**:
 - **Live-Status** (Shuttle etc., read-only aus `/info.json`).
 - *Interim bis dahin: Zonen-Schätzung (14.1) bzw. manuelle Slot-Zeit pro Favorit.*
 
+**Drei nutzergewünschte Features (alle gated auf Set-Zeiten/Karte):**
+1. **Personalisierter Timetable** — ★-Favoriten (existiert) → **chronologische Timeline** nach Set-Zeit
+   (mit Floor) + **Clash-Anzeige**. Baubar, sobald Set-Zeiten da sind.
+2. **Erinnerungen ~15 Min vor Auftritt** — echtes Web-Push braucht einen **Push-Server (Backend)** →
+   bewusst draußen. **Backend-freie Lösung: ICS-Kalender-Export** des persönlichen Timetables → der
+   **Handy-Kalender erinnert nativ**; optional In-App-Timer (solange App offen). Braucht Set-Zeiten.
+3. **Navigation/Wegbeschreibung** ("Mainstage", "Sani") — braucht den **Geländeplan mit Koordinaten**
+   (offizielle Karte). Realistisch **landmark-/zonen-basiert** (GPS am Gelände unzuverlässig). Sani/
+   Awareness aus Safety-Verzeichnis (14.3) bzw. offizieller Karte.
+
 ### 14.3 Backlog (nicht jetzt — nichts verloren)
 
 - **Survival & Safety**-Bündel: Onboarding/Knigge + Bon-Rechner + Glossar, Safety-Verzeichnis
