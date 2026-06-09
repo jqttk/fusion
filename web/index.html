@@ -14,20 +14,48 @@
       <img class="wordmark" src="design/assets/logo-wordmark.svg" alt="ФУЗИОН" />
       <p class="fsn-kicker site-kicker">★ Sonic Companion</p>
       <p class="stats" id="stats">lädt …</p>
+      <nav class="tabs" id="tabs">
+        <button class="tab active" data-tab="overview" type="button">Übersicht</button>
+        <button class="tab" data-tab="acts" type="button">Acts</button>
+      </nav>
     </div>
   </header>
 
-  <div class="controls">
+  <!-- ÜBERSICHT: genre landscape with drill-down -->
+  <main id="view-overview" class="view">
     <div class="inner">
-      <div class="search-field">
-        <span class="pfx">→</span>
-        <input id="search" type="search" placeholder="Act oder Genre suchen …" autocomplete="off" />
-      </div>
-      <div id="type-filters" class="chips"></div>
+      <p class="fsn-label section-label">Genre-Landschaft — Familie wählen, Sub-Genre öffnen</p>
+      <div id="genre-landscape" class="landscape"></div>
     </div>
-  </div>
+  </main>
 
-  <main id="acts" class="acts"></main>
+  <!-- ACTS: filters + grid -->
+  <main id="view-acts" class="view hidden">
+    <div class="controls">
+      <div class="inner">
+        <div class="search-field">
+          <span class="pfx">→</span>
+          <input id="search" type="search" placeholder="Act oder Genre suchen …" autocomplete="off" />
+        </div>
+        <div id="active-filter" class="active-filter hidden"></div>
+        <div class="filter-grid">
+          <div class="filter-block"><span class="fsn-label">Typ</span><div id="f-type" class="chips"></div></div>
+          <div class="filter-block"><span class="fsn-label">Richtung</span><div id="f-energy" class="chips"></div></div>
+          <div class="filter-block"><span class="fsn-label">BPM</span><div id="f-bpm" class="chips"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="inner">
+      <p class="fsn-meta result-count" id="result-count"></p>
+      <div id="acts" class="acts"></div>
+    </div>
+  </main>
+
+  <!-- ACT DETAIL MODAL -->
+  <div id="modal" class="modal hidden" aria-hidden="true">
+    <div class="modal-overlay" data-close></div>
+    <div class="modal-panel" role="dialog" aria-modal="true" id="modal-panel"></div>
+  </div>
 
   <script src="app.js"></script>
 </body>
