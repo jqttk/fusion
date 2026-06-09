@@ -7,6 +7,7 @@ from fusion.build import build_dataset, write_dataset
 from fusion.enrich import enrich_acts
 from fusion.fetch import fetch_program
 from fusion.parse import parse_acts
+from fusion.similar import compute_similar
 
 REVIEW_PATH = Path(__file__).resolve().parent.parent / "cache" / "unmapped_tags.json"
 
@@ -15,6 +16,7 @@ def main(force: bool = False) -> None:
     html = fetch_program(force=force)
     acts = parse_acts(html)
     review = enrich_acts(acts)
+    compute_similar(acts)
     data = build_dataset(acts)
     write_dataset(data)
 
@@ -28,7 +30,7 @@ def main(force: bool = False) -> None:
     c = data["counts"]
     print(
         f"{c['total']} acts ({c['music']} music) | enriched {review['enriched']} "
-        f"| with_genre {c['with_genre']} -> web/data.json"
+        f"| with_genre {c['with_genre']} | similar {sum(1 for a in acts if a.similar)} -> web/data.json"
     )
     print(f"{len(ranked)} unmapped tags -> {REVIEW_PATH}")
 

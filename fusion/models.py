@@ -16,6 +16,7 @@ class Act:
     genre_family: str | None = None
     bpm: dict | None = None
     energy: str | None = None
+    similar: list = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return {
@@ -28,4 +29,5 @@ class Act:
             "genre_family": self.genre_family,
             "bpm": self.bpm,
             "energy": self.energy,
+            "similar": self.similar,
         }
