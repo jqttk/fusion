@@ -25,7 +25,7 @@
   --bone:      #FCF0D8;  /* primary cream — headings, nav, strong text */
   --bone-2:    #E9DCC4;  /* running text */
   --ash:       #C9B49F;  /* muted / captions (warm) */
-  --ash-2:     #7E7361;  /* faint / disabled */
+  --ash-2:     #8E8473;  /* faint / disabled — AA on near-black (≈5.2:1) */
 
   /* ---- Olive: muted khaki tile surface (sampled) --------- */
   --olive:     #B4B27E;  /* category tiles / colour-block surface */

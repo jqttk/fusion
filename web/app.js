@@ -17,6 +17,8 @@ const I18N = {
     all_fam_acts: (f) => `Alle ${f} Acts →`,
     people_also: "Andere Leute hören auch",
     in_plan: "★ In Mein Plan", add_plan: "☆ Zu Mein Plan",
+    removed_plan: "Aus Mein Plan entfernt",
+    fav_add_label: "Zu Mein Plan hinzufügen", fav_remove_label: "Aus Mein Plan entfernen",
     surprise: "★ Überrasch mich",
     for_you: "Für dich — passend zu deinen Favoriten", for_you_plain: "Für dich",
     for_you_hint: "Markiere ein paar Acts mit ★, dann erscheinen hier passende Empfehlungen.",
@@ -24,9 +26,22 @@ const I18N = {
     wind_down: "Zum Runterkommen — Deep & Ambient",
     no_acts: "Keine Acts gefunden.",
     no_favs: "Noch keine Favoriten — tippe ★ auf einer Act-Karte.",
-    load_err: (m) => `Konnte data.json nicht laden (${m}). Tipp: über einen lokalen Server öffnen.`,
+    loading: "Lädt …",
+    load_err_title: "Daten konnten nicht geladen werden",
+    load_err_tip: "Über einen lokalen Server öffnen, nicht per file://.",
+    retry: "Erneut versuchen",
     approx: "ca. ",
     bpm_label: (a, b) => `${a}–${b} BPM`,
+    tab_map: "Karte",
+    tt_sample: "Beispiel-Set-Zeiten & -Gelände (Vorschau) — echte Daten kommen mit dem offiziellen Fusion-2026-Feed.",
+    ics_btn: "Kalender (.ics)",
+    clash: "Überschneidung",
+    no_plan_times: "Markiere Acts mit ★ — hier baut sich dein chronologischer Tagesablauf.",
+    nav_from: "Von", nav_to: "Nach",
+    nav_result: (m, via) => `ca. ${m} Min · über ${via}`,
+    nav_same: "gleiche Zone — < 3 Min",
+    nav_pick: "Wähle Start und Ziel.",
+    floors_label: "Floors", pois_label: "Orte",
   },
   en: {
     eco: "Eco", filters: "Filters",
@@ -42,6 +57,8 @@ const I18N = {
     all_fam_acts: (f) => `All ${f} acts →`,
     people_also: "People also listen",
     in_plan: "★ In My Plan", add_plan: "☆ Add to My Plan",
+    removed_plan: "Removed from My Plan",
+    fav_add_label: "Add to My Plan", fav_remove_label: "Remove from My Plan",
     surprise: "★ Surprise me",
     for_you: "For you — matched to your favorites", for_you_plain: "For you",
     for_you_hint: "Tag a few acts with ★ to get matched recommendations here.",
@@ -49,9 +66,22 @@ const I18N = {
     wind_down: "Wind down — Deep & Ambient",
     no_acts: "No acts found.",
     no_favs: "No favorites yet — tap ★ on an act card.",
-    load_err: (m) => `Couldn't load data.json (${m}). Tip: open via a local server.`,
+    loading: "Loading …",
+    load_err_title: "Couldn’t load the data",
+    load_err_tip: "Open it through a local server, not via file://.",
+    retry: "Retry",
     approx: "~ ",
     bpm_label: (a, b) => `${a}–${b} BPM`,
+    tab_map: "Map",
+    tt_sample: "Sample set-times & grounds (preview) — real data arrives with the official Fusion 2026 feed.",
+    ics_btn: "Calendar (.ics)",
+    clash: "Clash",
+    no_plan_times: "Tag acts with ★ — your chronological day plan builds up here.",
+    nav_from: "From", nav_to: "To",
+    nav_result: (m, via) => `~ ${m} min · via ${via}`,
+    nav_same: "same zone — < 3 min",
+    nav_pick: "Pick start and destination.",
+    floors_label: "Floors", pois_label: "Places",
   },
 };
 
@@ -61,9 +91,11 @@ const MINBPM = 60, MAXBPM = 200;
 let lang = localStorage.getItem("fusion:lang") || ((navigator.language || "de").toLowerCase().startsWith("en") ? "en" : "de");
 let eco = localStorage.getItem("fusion:eco") === "1";
 let ALL = [], BY_SLUG = {}, BYTYPE = {}, COUNTS = { total: 0, music: 0, withGenre: 0 };
+let TT = null, FLOORS = {}, ZONES = {}, DAYS = [];
 let FAMILIES = {}, expandedFamily = null, currentTab = "overview";
 let filters = { q: "", type: "Alle", energy: null, bpmMin: MINBPM, bpmMax: MAXBPM, family: null, genre: null, hoerbar: false, sort: "az" };
 let FAVS = new Set(JSON.parse(localStorage.getItem("fusion:favs") || "[]"));
+let lastFocused = null;
 
 function t(key, ...args) {
   const v = (I18N[lang] || I18N.de)[key];
@@ -80,6 +112,7 @@ function el(tag, cls, text) {
 async function load() {
   document.body.classList.toggle("eco", eco);
   applyStaticI18n();
+  showLoading();
   try {
     const res = await fetch("data.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -89,6 +122,7 @@ async function load() {
     BYTYPE = data.counts.by_type;
     COUNTS = { total: data.counts.total, music: data.counts.music, withGenre: data.counts.with_genre ?? 0 };
     buildAggregates();
+    try { const tr = await fetch("timetable.json"); if (tr.ok) { TT = await tr.json(); buildTimetable(); } } catch (e) { /* timetable optional */ }
     buildBpmSlider();
     renderFilterChips();
     updateStats();
@@ -101,8 +135,39 @@ async function load() {
     renderOverview();
     renderActs();
   } catch (err) {
-    document.getElementById("stats").textContent = t("load_err", err.message);
+    renderError(err.message);
   }
+}
+
+function showLoading() {
+  document.getElementById("stats").textContent = t("loading");
+  const root = document.getElementById("genre-landscape");
+  if (!root) return;
+  root.style.height = "";
+  const skel = el("div", "skeleton");
+  for (let i = 0; i < 7; i++) {
+    const b = el("div", "skel-tile");
+    b.style.flexGrow = String(2 + ((i * 7) % 5));
+    skel.appendChild(b);
+  }
+  root.replaceChildren(skel);
+}
+function renderError(msg) {
+  document.getElementById("stats").textContent = "—";
+  const root = document.getElementById("genre-landscape");
+  if (!root) return;
+  root.style.height = "";
+  const panel = el("div", "error-panel");
+  panel.append(
+    el("p", "error-title", t("load_err_title")),
+    el("p", "error-msg", t("load_err_tip")),
+    el("p", "error-detail", msg)
+  );
+  const retry = el("button", "error-retry", t("retry"));
+  retry.type = "button";
+  retry.onclick = () => load();
+  panel.appendChild(retry);
+  root.replaceChildren(panel);
 }
 
 function applyStaticI18n() {
@@ -111,6 +176,7 @@ function applyStaticI18n() {
   document.querySelectorAll("[data-i18n-ph]").forEach((e) => { e.placeholder = t(e.dataset.i18nPh); });
   document.getElementById("lang-toggle").textContent = lang === "de" ? "EN" : "DE";
   document.getElementById("eco-toggle").classList.toggle("on", eco);
+  updatePlanBadge();
 }
 function updateStats() {
   document.getElementById("stats").textContent = t("stats", COUNTS.total, COUNTS.music, COUNTS.withGenre);
@@ -142,6 +208,7 @@ function renderCurrentView() {
   else if (currentTab === "acts") renderActs();
   else if (currentTab === "discover") renderDiscover();
   else if (currentTab === "plan") renderPlan();
+  else if (currentTab === "map") renderMap();
 }
 
 function buildAggregates() {
@@ -158,17 +225,40 @@ function buildAggregates() {
 function toggleFav(slug) {
   if (FAVS.has(slug)) FAVS.delete(slug); else FAVS.add(slug);
   localStorage.setItem("fusion:favs", JSON.stringify([...FAVS]));
+  updatePlanBadge();
+}
+function updatePlanBadge() {
+  const tab = document.querySelector('.tab[data-tab="plan"]');
+  if (!tab) return;
+  let b = tab.querySelector(".tab-badge");
+  if (FAVS.size === 0) { if (b) b.remove(); return; }
+  if (!b) { b = el("span", "tab-badge"); tab.appendChild(b); }
+  b.textContent = String(FAVS.size);
+}
+let toastTimer = null;
+function toast(msg) {
+  const node = document.getElementById("toast");
+  if (!node) return;
+  node.textContent = msg;
+  node.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove("show"), 1800);
 }
 function favStar(act) {
-  const btn = el("button", "fav" + (FAVS.has(act.slug) ? " on" : ""), FAVS.has(act.slug) ? "★" : "☆");
+  const on0 = FAVS.has(act.slug);
+  const btn = el("button", "fav" + (on0 ? " on" : ""), on0 ? "★" : "☆");
   btn.type = "button";
-  btn.setAttribute("aria-label", "Mein Plan");
+  btn.setAttribute("aria-pressed", String(on0));
+  btn.setAttribute("aria-label", on0 ? t("fav_remove_label") : t("fav_add_label"));
   btn.onclick = (e) => {
     e.stopPropagation();
     toggleFav(act.slug);
     const on = FAVS.has(act.slug);
     btn.classList.toggle("on", on);
     btn.textContent = on ? "★" : "☆";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", on ? t("fav_remove_label") : t("fav_add_label"));
+    toast(on ? t("in_plan") : t("removed_plan"));
     if (currentTab === "plan") renderPlan();
   };
   return btn;
@@ -176,13 +266,28 @@ function favStar(act) {
 
 /* ---------------- Tabs ---------------- */
 function wireTabs() {
-  document.querySelectorAll(".tab").forEach((t) => { t.onclick = () => setTab(t.dataset.tab); });
+  document.getElementById("tabs").setAttribute("role", "tablist");
+  document.querySelectorAll(".tab").forEach((tab) => {
+    const name = tab.dataset.tab;
+    tab.setAttribute("role", "tab");
+    tab.id = "tab-" + name;
+    tab.setAttribute("aria-controls", "view-" + name);
+    tab.setAttribute("aria-selected", String(tab.classList.contains("active")));
+    const view = document.getElementById("view-" + name);
+    if (view) { view.setAttribute("role", "tabpanel"); view.setAttribute("aria-labelledby", "tab-" + name); }
+    tab.onclick = () => setTab(name);
+  });
 }
 function setTab(name) {
   currentTab = name;
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
-  for (const v of ["overview", "acts", "discover", "plan"]) {
-    document.getElementById("view-" + v).classList.toggle("hidden", v !== name);
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", String(on));
+  });
+  for (const v of ["overview", "acts", "discover", "plan", "map"]) {
+    const node = document.getElementById("view-" + v);
+    if (node) node.classList.toggle("hidden", v !== name);
   }
   renderCurrentView();
 }
@@ -223,7 +328,31 @@ function squarifiedTreemap(items, width, height) {
   if (row.length) place();
   return rects;
 }
+function renderNowNext() {
+  const box = document.getElementById("now-next");
+  if (!box) return;
+  box.replaceChildren();
+  const favSets = ALL.filter((a) => FAVS.has(a.slug) && a.set);
+  if (!favSets.length) return;
+  const dayIdx = Object.fromEntries(DAYS.map((d, i) => [d.key, i]));
+  favSets.sort((a, b) => (dayIdx[a.set.day] - dayIdx[b.set.day]) || (toMin(a.set.start) - toMin(b.set.start)));
+  box.appendChild(el("p", "fsn-label", lang === "de" ? "Dein Plan — als Nächstes" : "Your plan — next up"));
+  const grid = el("div", "nn-grid");
+  for (const a of favSets.slice(0, 3)) {
+    const card = el("button", "nn-card"); card.type = "button"; card.onclick = () => openModal(a);
+    card.appendChild(el("span", "nn-time", `${a.set.day} · ${a.set.start}`));
+    card.appendChild(el("span", "nn-name", a.name));
+    card.appendChild(el("span", "nn-floor", (FLOORS[a.set.floor] || {}).name || a.set.floor));
+    grid.appendChild(card);
+  }
+  box.appendChild(grid);
+  const more = el("button", "nn-more", lang === "de" ? "Ganzer Tagesablauf →" : "Full schedule →");
+  more.type = "button"; more.onclick = () => setTab("plan");
+  box.appendChild(more);
+}
+
 function renderOverview() {
+  renderNowNext();
   buildGenreHead();
   const root = document.getElementById("genre-landscape");
   root.replaceChildren();
@@ -373,25 +502,178 @@ function renderActs() {
   for (const act of shown) main.appendChild(renderCard(act));
 }
 function renderPlan() {
-  const main = document.getElementById("plan-acts");
-  const favs = sortActs(ALL.filter((a) => FAVS.has(a.slug)));
+  const favs = ALL.filter((a) => FAVS.has(a.slug));
   document.getElementById("plan-count").textContent = t("favorites", favs.length);
-  main.replaceChildren();
-  if (favs.length === 0) { main.appendChild(el("div", "empty", t("no_favs"))); return; }
-  for (const act of favs) main.appendChild(renderCard(act));
+
+  const banner = document.getElementById("tt-banner");
+  if (TT && TT.status === "sample" && favs.length) { banner.textContent = t("tt_sample"); banner.classList.remove("hidden"); }
+  else banner.classList.add("hidden");
+
+  const icsBtn = document.getElementById("ics-export");
+  const withSet = favs.filter((a) => a.set);
+  icsBtn.classList.toggle("hidden", withSet.length === 0);
+  icsBtn.textContent = t("ics_btn");
+  icsBtn.onclick = downloadICS;
+
+  const tl = document.getElementById("plan-timeline");
+  const acts = document.getElementById("plan-acts");
+  tl.replaceChildren(); acts.replaceChildren();
+
+  if (favs.length === 0) { tl.appendChild(el("div", "empty", t("no_plan_times"))); return; }
+
+  markClashes(withSet);
+  for (const day of DAYS) {
+    const inDay = withSet.filter((a) => a.set.day === day.key).sort((a, b) => toMin(a.set.start) - toMin(b.set.start));
+    if (!inDay.length) continue;
+    tl.appendChild(el("p", "fsn-label tl-day", `${day.key} · ${day.date}`));
+    for (const a of inDay) tl.appendChild(timelineRow(a));
+  }
+  for (const a of favs.filter((a) => !a.set)) acts.appendChild(renderCard(a));
+}
+
+function timelineRow(a) {
+  const s = a.set;
+  const row = el("button", "tl-row" + (a._clash ? " clash" : ""));
+  row.type = "button";
+  row.onclick = () => openModal(a);
+  row.appendChild(el("span", "tl-time", `${s.start}–${s.end}`));
+  const mid = el("span", "tl-mid");
+  mid.appendChild(el("span", "tl-name", a.name));
+  const fname = (FLOORS[s.floor] || {}).name || s.floor;
+  mid.appendChild(el("span", "tl-floor", fname + (a.genre_family ? " · " + a.genre_family : "")));
+  row.appendChild(mid);
+  if (a._clash) row.appendChild(el("span", "tl-clash", t("clash")));
+  return row;
+}
+function toMin(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
+function markClashes(acts) {
+  acts.forEach((a) => (a._clash = false));
+  for (let i = 0; i < acts.length; i++) for (let j = i + 1; j < acts.length; j++) {
+    const A = acts[i].set, B = acts[j].set;
+    if (A.day !== B.day) continue;
+    const a1 = toMin(A.start), b1 = toMin(B.start);
+    const a2 = toMin(A.end) < a1 ? a1 + 90 : toMin(A.end);
+    const b2 = toMin(B.end) < b1 ? b1 + 90 : toMin(B.end);
+    if (a1 < b2 && b1 < a2) { acts[i]._clash = true; acts[j]._clash = true; }
+  }
+}
+
+/* ---- ICS calendar export (phone calendar does the reminder) ---- */
+function icsDT(date, time) { return date.replace(/-/g, "") + "T" + time.replace(":", "") + "00"; }
+function icsEsc(s) { return String(s).replace(/([\\;,])/g, "\\$1").replace(/\n/g, " "); }
+function buildICS(acts) {
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Discover Fusion//Timetable//EN", "CALSCALE:GREGORIAN"];
+  for (const a of acts) {
+    const s = a.set; const fname = (FLOORS[s.floor] || {}).name || s.floor;
+    L.push("BEGIN:VEVENT", "UID:" + a.slug + "@discover-fusion", "DTSTART:" + icsDT(s.date, s.start), "DTEND:" + icsDT(s.date, s.end),
+      "SUMMARY:" + icsEsc(a.name + " — " + fname), "LOCATION:" + icsEsc(fname),
+      "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(a.name + " startet gleich · " + fname), "END:VALARM", "END:VEVENT");
+  }
+  L.push("END:VCALENDAR");
+  return L.join("\r\n");
+}
+function downloadICS() {
+  const acts = ALL.filter((a) => FAVS.has(a.slug) && a.set);
+  if (!acts.length) return;
+  const blob = new Blob([buildICS(acts)], { type: "text/calendar;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "discover-fusion.ics";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---- Timetable build + sample sets ---- */
+function strHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
+function buildTimetable() {
+  FLOORS = Object.fromEntries((TT.floors || []).map((f) => [f.id, f]));
+  ZONES = TT.zones || {};
+  DAYS = TT.days || [];
+  const bySlug = {};
+  (TT.sets || []).forEach((s) => { (bySlug[s.slug] ||= []).push(s); });
+  if (TT.status === "sample") {
+    const floorIds = (TT.floors || []).map((f) => f.id);
+    for (const a of ALL) {
+      if (!a.is_music || !DAYS.length || !floorIds.length) continue;
+      const h = strHash(a.slug);
+      const day = DAYS[h % DAYS.length];
+      const floor = floorIds[(h >> 3) % floorIds.length];
+      const startH = 14 + ((h >> 6) % 10);
+      const len = 1 + ((h >> 10) % 2);
+      const endH = (startH + len) % 24;
+      a.set = { day: day.key, date: day.date, floor, start: `${String(startH).padStart(2, "0")}:00`, end: `${String(endH).padStart(2, "0")}:30` };
+    }
+  } else {
+    for (const a of ALL) { const s = bySlug[a.slug]; if (s && s.length) a.set = s[0]; }
+  }
+}
+
+/* ---- Navigation: zone-graph routing ---- */
+function renderMap() {
+  const root = document.getElementById("map-root");
+  root.replaceChildren();
+  if (!TT) { root.appendChild(el("p", "disc-empty", "—")); return; }
+  if (TT.status === "sample") { const b = el("div", "tt-banner"); b.textContent = t("tt_sample"); root.appendChild(b); }
+  const form = el("div", "nav-form");
+  const fromSel = locationSelect(), toSel = locationSelect();
+  const fb = el("label", "nav-field"); fb.append(el("span", "fsn-label", t("nav_from")), fromSel);
+  const tb = el("label", "nav-field"); tb.append(el("span", "fsn-label", t("nav_to")), toSel);
+  form.append(fb, tb);
+  root.appendChild(form);
+  const result = el("div", "nav-result", t("nav_pick"));
+  root.appendChild(result);
+  const update = () => {
+    const fz = fromSel.value, tz = toSel.value;
+    if (!fz || !tz) { result.textContent = t("nav_pick"); return; }
+    if (fz === tz) { result.textContent = t("nav_same"); return; }
+    const r = route(fz, tz);
+    if (!r) { result.textContent = "—"; return; }
+    result.textContent = t("nav_result", r.minutes, r.path.map((z) => (ZONES[z] || {}).name || z).join(" → "));
+  };
+  fromSel.onchange = update; toSel.onchange = update;
+}
+function locationSelect() {
+  const sel = el("select", "nav-select");
+  const fg = document.createElement("optgroup"); fg.label = t("floors_label");
+  for (const f of (TT.floors || [])) { const o = document.createElement("option"); o.value = f.zone; o.textContent = f.name; fg.appendChild(o); }
+  const pg = document.createElement("optgroup"); pg.label = t("pois_label");
+  for (const p of (TT.pois || [])) { const o = document.createElement("option"); o.value = p.zone; o.textContent = p.name; pg.appendChild(o); }
+  sel.append(fg, pg);
+  return sel;
+}
+function route(from, to) {
+  const dist = {}, prev = {}, pq = new Set(Object.keys(ZONES));
+  for (const z of pq) dist[z] = Infinity;
+  if (!(from in dist)) return null;
+  dist[from] = 0;
+  while (pq.size) {
+    let u = null, best = Infinity;
+    for (const z of pq) if (dist[z] < best) { best = dist[z]; u = z; }
+    if (u === null) break;
+    pq.delete(u);
+    if (u === to) break;
+    const nb = (ZONES[u] || {}).neighbors || {};
+    for (const v in nb) { if (!pq.has(v)) continue; const alt = dist[u] + nb[v]; if (alt < dist[v]) { dist[v] = alt; prev[v] = u; } }
+  }
+  if (dist[to] === Infinity) return null;
+  const path = [to]; let c = to;
+  while (prev[c] !== undefined) { c = prev[c]; path.unshift(c); }
+  return { minutes: dist[to], path };
 }
 function renderCard(act) {
   const card = el("article", "act");
-  card.tabIndex = 0;
-  card.onclick = () => openModal(act);
-  card.onkeydown = (e) => { if (e.key === "Enter") openModal(act); };
   card.appendChild(favStar(act));
 
   const kicker = el("div", "act__kicker");
   kicker.appendChild(el("span", "act__type", `★ ${act.type || "—"}`));
   if (act.genre_family) kicker.appendChild(el("span", "act__fam", act.genre_family));
   card.appendChild(kicker);
-  card.appendChild(el("h3", "act__title", act.name));
+
+  const title = el("h3", "act__title");
+  const open = el("button", "act__open", act.name); open.type = "button";
+  open.onclick = () => openModal(act);
+  title.appendChild(open);
+  card.appendChild(title);
 
   if (act.genres_fine && act.genres_fine.length) {
     const tags = el("div", "act__tags");
@@ -482,6 +764,7 @@ function soundcloudEmbed(url) {
   return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23ECA14B&visual=false&hide_related=true&show_comments=false&show_reposts=false`;
 }
 function openModal(act) {
+  if (document.getElementById("modal").classList.contains("hidden")) lastFocused = document.activeElement;
   const panel = document.getElementById("modal-panel");
   panel.replaceChildren();
   const close = el("button", "modal-close", "×"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.onclick = closeModal;
@@ -495,11 +778,14 @@ function openModal(act) {
 
   const mfav = el("button", "modal-fav" + (FAVS.has(act.slug) ? " on" : ""), FAVS.has(act.slug) ? t("in_plan") : t("add_plan"));
   mfav.type = "button";
+  mfav.setAttribute("aria-pressed", String(FAVS.has(act.slug)));
   mfav.onclick = () => {
     toggleFav(act.slug);
     const on = FAVS.has(act.slug);
     mfav.classList.toggle("on", on);
     mfav.textContent = on ? t("in_plan") : t("add_plan");
+    mfav.setAttribute("aria-pressed", String(on));
+    toast(on ? t("in_plan") : t("removed_plan"));
     if (currentTab === "plan") renderPlan();
   };
   panel.appendChild(mfav);
@@ -558,6 +844,7 @@ function openModal(act) {
   modal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   panel.scrollTop = 0;
+  close.focus();
 }
 function closeModal() {
   const modal = document.getElementById("modal");
@@ -565,10 +852,24 @@ function closeModal() {
   modal.setAttribute("aria-hidden", "true");
   document.getElementById("modal-panel").replaceChildren();
   document.body.style.overflow = "";
+  if (lastFocused && lastFocused.focus) lastFocused.focus();
+  lastFocused = null;
 }
 function wireModal() {
   document.querySelectorAll("#modal [data-close]").forEach((e) => (e.onclick = closeModal));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (document.getElementById("modal").classList.contains("hidden")) return;
+    if (e.key === "Escape") closeModal();
+    else if (e.key === "Tab") trapFocus(e);
+  });
+}
+function trapFocus(e) {
+  const panel = document.getElementById("modal-panel");
+  const f = panel.querySelectorAll('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])');
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
 function wireFilterToggle() {

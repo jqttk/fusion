@@ -6,3 +6,4 @@ cache/
 web/data.json
 .superpowers/
 .remember/
+.env
