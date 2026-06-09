@@ -114,16 +114,16 @@ FAMILY_BPM: dict[str, tuple[int, int, int]] = {
 }
 
 FAMILY_ENERGY: dict[str, str] = {
-    "Techno": "treibend",
-    "House": "treibend",
-    "DnB/Breaks": "ekstatisch",
-    "Dub/Reggae": "mittel",
-    "Bass/Club": "ekstatisch",
-    "Trance/Psy": "ekstatisch",
-    "Ambient/Downtempo": "ruhig",
-    "Electro/IDM": "mittel",
-    "Band/Live": "mittel",
-    "Electronic": "mittel",
+    "Techno": "Driving",
+    "House": "Driving",
+    "DnB/Breaks": "Euphoric",
+    "Dub/Reggae": "Warm",
+    "Bass/Club": "Euphoric",
+    "Trance/Psy": "Euphoric",
+    "Ambient/Downtempo": "Deep",
+    "Electro/IDM": "Warm",
+    "Band/Live": "Warm",
+    "Electronic": "Warm",
 }
 
 _BPM_TAG_RE = re.compile(r"\b(\d{2,3})\s*bpm\b")
@@ -147,4 +147,4 @@ def estimate_bpm(genre_family: str, genres_fine: list[str], tags: list[str]) -> 
 
 
 def estimate_energy(genre_family: str) -> str:
-    return FAMILY_ENERGY.get(genre_family, "mittel")
+    return FAMILY_ENERGY.get(genre_family, "Warm")

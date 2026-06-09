@@ -26,7 +26,7 @@ def test_enrich_sets_genre_bpm_energy():
     assert "techno" in afro.genres_fine
     assert afro.genre_family == "Techno"
     assert afro.bpm["source"] == "genre"
-    assert afro.energy == "treibend"
+    assert afro.energy == "Driving"
 
     # act without bandcamp link is left unenriched
     assert acts[1].genres_fine == []

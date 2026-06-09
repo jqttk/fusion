@@ -23,7 +23,7 @@ def test_bpm_none_for_unknown_family():
 
 
 def test_energy_levels():
-    assert estimate_energy("Ambient/Downtempo") == "ruhig"
-    assert estimate_energy("Techno") == "treibend"
-    assert estimate_energy("DnB/Breaks") == "ekstatisch"
-    assert estimate_energy("Other") == "mittel"
+    assert estimate_energy("Ambient/Downtempo") == "Deep"
+    assert estimate_energy("Techno") == "Driving"
+    assert estimate_energy("DnB/Breaks") == "Euphoric"
+    assert estimate_energy("Other") == "Warm"
