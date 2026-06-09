@@ -1,17 +1,36 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from fusion.build import build_dataset, write_dataset
+from fusion.enrich import enrich_acts
 from fusion.fetch import fetch_program
 from fusion.parse import parse_acts
+
+REVIEW_PATH = Path(__file__).resolve().parent.parent / "cache" / "unmapped_tags.json"
 
 
 def main(force: bool = False) -> None:
     html = fetch_program(force=force)
     acts = parse_acts(html)
+    review = enrich_acts(acts)
     data = build_dataset(acts)
     write_dataset(data)
+
+    # Write the unmapped-tag review list (most common first) to grow the taxonomy.
+    REVIEW_PATH.parent.mkdir(parents=True, exist_ok=True)
+    ranked = dict(
+        sorted(review["unmapped_tag_counts"].items(), key=lambda kv: kv[1], reverse=True)
+    )
+    REVIEW_PATH.write_text(json.dumps(ranked, ensure_ascii=False, indent=2), encoding="utf-8")
+
     c = data["counts"]
-    print(f"{c['total']} acts ({c['music']} music) -> web/data.json")
+    print(
+        f"{c['total']} acts ({c['music']} music) | enriched {review['enriched']} "
+        f"| with_genre {c['with_genre']} -> web/data.json"
+    )
+    print(f"{len(ranked)} unmapped tags -> {REVIEW_PATH}")
 
 
 if __name__ == "__main__":

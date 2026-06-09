@@ -12,12 +12,15 @@ DEFAULT_OUTPUT = Path("web/data.json")
 
 def build_dataset(acts: list[Act]) -> dict:
     by_type = Counter(a.type for a in acts)
+    by_family = Counter(a.genre_family for a in acts if a.genre_family)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "counts": {
             "total": len(acts),
             "music": sum(1 for a in acts if a.is_music),
             "by_type": dict(by_type),
+            "by_family": dict(by_family),
+            "with_genre": sum(1 for a in acts if a.genres_fine),
         },
         "acts": [a.to_dict() for a in acts],
     }
