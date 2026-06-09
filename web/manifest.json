@@ -1,13 +1,13 @@
 {
-  "name": "Discover Fusion",
-  "short_name": "Discover Fusion",
-  "description": "Genre-, BPM- & Discovery-Begleitung für das Fusion Festival",
+  "name": "Soundmap — Line-up Companion",
+  "short_name": "Soundmap",
+  "description": "Inoffizielle, nicht-kommerzielle Genre- & BPM-Begleitung für ein Musikfestival. Keine Verbindung zum Veranstalter.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0C0C0C",
   "theme_color": "#0C0C0C",
   "icons": [
-    { "src": "design/assets/logo-wordmark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+    { "src": "design/assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }

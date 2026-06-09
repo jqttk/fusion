@@ -4,7 +4,8 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0C0C0C" />
-  <title>Discover Fusion · ФУЗИОН</title>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; frame-src https://open.spotify.com https://w.soundcloud.com; connect-src 'self'; base-uri 'self'; form-action 'self'" />
+  <title>Soundmap · Line-up Companion</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="stylesheet" href="design/styles.css" />
   <link rel="stylesheet" href="styles.css" />
@@ -16,8 +17,8 @@
         <button class="toggle" id="lang-toggle" type="button">EN</button>
         <button class="toggle" id="eco-toggle" type="button" data-i18n="eco">Eco</button>
       </div>
-      <img class="wordmark" src="design/assets/logo-wordmark.svg" alt="ФУЗИОН" />
-      <p class="fsn-kicker site-kicker">★ Discover Fusion</p>
+      <div class="wordmark-text">Soundmap</div>
+      <p class="fsn-kicker site-kicker">★ Line-up Companion</p>
       <p class="stats" id="stats">…</p>
       <nav class="tabs" id="tabs">
         <button class="tab active" data-tab="overview" type="button" data-i18n="tab_overview">Übersicht</button>
@@ -97,6 +98,13 @@
     <div class="modal-panel" role="dialog" aria-modal="true" id="modal-panel"></div>
   </div>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <footer class="site-footer">
+    <p><strong>Inoffizielles, nicht-kommerzielles Fan-Projekt.</strong> Keine Verbindung zur Fusion / Kulturkosmos Müritz e.V.; alle Marken und Inhalte gehören ihren jeweiligen Inhaber:innen. <em>Unofficial, non-commercial fan project — no affiliation.</em></p>
+    <p>Daten aus dem öffentlichen Programm; Genre/BPM sind Schätzungen. Streaming-Embeds (Spotify/SoundCloud) laden erst beim Öffnen eines Acts (Drittanbieter). Kein Tracking, keine Cookies — Einstellungen bleiben lokal im Browser.</p>
+    <p>Erstellt mit KI (Claude / Claude Code). · <a href="https://github.com/jqttk/fusion" target="_blank" rel="noopener noreferrer">Quellcode</a></p>
+  </footer>
   <script src="app.js"></script>
 </body>
 </html>

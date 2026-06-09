@@ -17,6 +17,8 @@ const I18N = {
     all_fam_acts: (f) => `Alle ${f} Acts →`,
     people_also: "Andere Leute hören auch",
     in_plan: "★ In Mein Plan", add_plan: "☆ Zu Mein Plan",
+    removed_plan: "Aus Mein Plan entfernt",
+    fav_add_label: "Zu Mein Plan hinzufügen", fav_remove_label: "Aus Mein Plan entfernen",
     surprise: "★ Überrasch mich",
     for_you: "Für dich — passend zu deinen Favoriten", for_you_plain: "Für dich",
     for_you_hint: "Markiere ein paar Acts mit ★, dann erscheinen hier passende Empfehlungen.",
@@ -24,7 +26,10 @@ const I18N = {
     wind_down: "Zum Runterkommen — Deep & Ambient",
     no_acts: "Keine Acts gefunden.",
     no_favs: "Noch keine Favoriten — tippe ★ auf einer Act-Karte.",
-    load_err: (m) => `Konnte data.json nicht laden (${m}). Tipp: über einen lokalen Server öffnen.`,
+    loading: "Lädt …",
+    load_err_title: "Daten konnten nicht geladen werden",
+    load_err_tip: "Über einen lokalen Server öffnen, nicht per file://.",
+    retry: "Erneut versuchen",
     approx: "ca. ",
     bpm_label: (a, b) => `${a}–${b} BPM`,
     tab_map: "Karte",
@@ -52,6 +57,8 @@ const I18N = {
     all_fam_acts: (f) => `All ${f} acts →`,
     people_also: "People also listen",
     in_plan: "★ In My Plan", add_plan: "☆ Add to My Plan",
+    removed_plan: "Removed from My Plan",
+    fav_add_label: "Add to My Plan", fav_remove_label: "Remove from My Plan",
     surprise: "★ Surprise me",
     for_you: "For you — matched to your favorites", for_you_plain: "For you",
     for_you_hint: "Tag a few acts with ★ to get matched recommendations here.",
@@ -59,7 +66,10 @@ const I18N = {
     wind_down: "Wind down — Deep & Ambient",
     no_acts: "No acts found.",
     no_favs: "No favorites yet — tap ★ on an act card.",
-    load_err: (m) => `Couldn't load data.json (${m}). Tip: open via a local server.`,
+    loading: "Loading …",
+    load_err_title: "Couldn’t load the data",
+    load_err_tip: "Open it through a local server, not via file://.",
+    retry: "Retry",
     approx: "~ ",
     bpm_label: (a, b) => `${a}–${b} BPM`,
     tab_map: "Map",
@@ -85,6 +95,7 @@ let TT = null, FLOORS = {}, ZONES = {}, DAYS = [];
 let FAMILIES = {}, expandedFamily = null, currentTab = "overview";
 let filters = { q: "", type: "Alle", energy: null, bpmMin: MINBPM, bpmMax: MAXBPM, family: null, genre: null, hoerbar: false, sort: "az" };
 let FAVS = new Set(JSON.parse(localStorage.getItem("fusion:favs") || "[]"));
+let lastFocused = null;
 
 function t(key, ...args) {
   const v = (I18N[lang] || I18N.de)[key];
@@ -101,6 +112,7 @@ function el(tag, cls, text) {
 async function load() {
   document.body.classList.toggle("eco", eco);
   applyStaticI18n();
+  showLoading();
   try {
     const res = await fetch("data.json");
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -123,8 +135,39 @@ async function load() {
     renderOverview();
     renderActs();
   } catch (err) {
-    document.getElementById("stats").textContent = t("load_err", err.message);
+    renderError(err.message);
   }
+}
+
+function showLoading() {
+  document.getElementById("stats").textContent = t("loading");
+  const root = document.getElementById("genre-landscape");
+  if (!root) return;
+  root.style.height = "";
+  const skel = el("div", "skeleton");
+  for (let i = 0; i < 7; i++) {
+    const b = el("div", "skel-tile");
+    b.style.flexGrow = String(2 + ((i * 7) % 5));
+    skel.appendChild(b);
+  }
+  root.replaceChildren(skel);
+}
+function renderError(msg) {
+  document.getElementById("stats").textContent = "—";
+  const root = document.getElementById("genre-landscape");
+  if (!root) return;
+  root.style.height = "";
+  const panel = el("div", "error-panel");
+  panel.append(
+    el("p", "error-title", t("load_err_title")),
+    el("p", "error-msg", t("load_err_tip")),
+    el("p", "error-detail", msg)
+  );
+  const retry = el("button", "error-retry", t("retry"));
+  retry.type = "button";
+  retry.onclick = () => load();
+  panel.appendChild(retry);
+  root.replaceChildren(panel);
 }
 
 function applyStaticI18n() {
@@ -133,6 +176,7 @@ function applyStaticI18n() {
   document.querySelectorAll("[data-i18n-ph]").forEach((e) => { e.placeholder = t(e.dataset.i18nPh); });
   document.getElementById("lang-toggle").textContent = lang === "de" ? "EN" : "DE";
   document.getElementById("eco-toggle").classList.toggle("on", eco);
+  updatePlanBadge();
 }
 function updateStats() {
   document.getElementById("stats").textContent = t("stats", COUNTS.total, COUNTS.music, COUNTS.withGenre);
@@ -181,17 +225,40 @@ function buildAggregates() {
 function toggleFav(slug) {
   if (FAVS.has(slug)) FAVS.delete(slug); else FAVS.add(slug);
   localStorage.setItem("fusion:favs", JSON.stringify([...FAVS]));
+  updatePlanBadge();
+}
+function updatePlanBadge() {
+  const tab = document.querySelector('.tab[data-tab="plan"]');
+  if (!tab) return;
+  let b = tab.querySelector(".tab-badge");
+  if (FAVS.size === 0) { if (b) b.remove(); return; }
+  if (!b) { b = el("span", "tab-badge"); tab.appendChild(b); }
+  b.textContent = String(FAVS.size);
+}
+let toastTimer = null;
+function toast(msg) {
+  const node = document.getElementById("toast");
+  if (!node) return;
+  node.textContent = msg;
+  node.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.remove("show"), 1800);
 }
 function favStar(act) {
-  const btn = el("button", "fav" + (FAVS.has(act.slug) ? " on" : ""), FAVS.has(act.slug) ? "★" : "☆");
+  const on0 = FAVS.has(act.slug);
+  const btn = el("button", "fav" + (on0 ? " on" : ""), on0 ? "★" : "☆");
   btn.type = "button";
-  btn.setAttribute("aria-label", "Mein Plan");
+  btn.setAttribute("aria-pressed", String(on0));
+  btn.setAttribute("aria-label", on0 ? t("fav_remove_label") : t("fav_add_label"));
   btn.onclick = (e) => {
     e.stopPropagation();
     toggleFav(act.slug);
     const on = FAVS.has(act.slug);
     btn.classList.toggle("on", on);
     btn.textContent = on ? "★" : "☆";
+    btn.setAttribute("aria-pressed", String(on));
+    btn.setAttribute("aria-label", on ? t("fav_remove_label") : t("fav_add_label"));
+    toast(on ? t("in_plan") : t("removed_plan"));
     if (currentTab === "plan") renderPlan();
   };
   return btn;
@@ -199,11 +266,25 @@ function favStar(act) {
 
 /* ---------------- Tabs ---------------- */
 function wireTabs() {
-  document.querySelectorAll(".tab").forEach((t) => { t.onclick = () => setTab(t.dataset.tab); });
+  document.getElementById("tabs").setAttribute("role", "tablist");
+  document.querySelectorAll(".tab").forEach((tab) => {
+    const name = tab.dataset.tab;
+    tab.setAttribute("role", "tab");
+    tab.id = "tab-" + name;
+    tab.setAttribute("aria-controls", "view-" + name);
+    tab.setAttribute("aria-selected", String(tab.classList.contains("active")));
+    const view = document.getElementById("view-" + name);
+    if (view) { view.setAttribute("role", "tabpanel"); view.setAttribute("aria-labelledby", "tab-" + name); }
+    tab.onclick = () => setTab(name);
+  });
 }
 function setTab(name) {
   currentTab = name;
-  document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.tab === name));
+  document.querySelectorAll(".tab").forEach((t) => {
+    const on = t.dataset.tab === name;
+    t.classList.toggle("active", on);
+    t.setAttribute("aria-selected", String(on));
+  });
   for (const v of ["overview", "acts", "discover", "plan", "map"]) {
     const node = document.getElementById("view-" + v);
     if (node) node.classList.toggle("hidden", v !== name);
@@ -557,16 +638,18 @@ function route(from, to) {
 }
 function renderCard(act) {
   const card = el("article", "act");
-  card.tabIndex = 0;
-  card.onclick = () => openModal(act);
-  card.onkeydown = (e) => { if (e.key === "Enter") openModal(act); };
   card.appendChild(favStar(act));
 
   const kicker = el("div", "act__kicker");
   kicker.appendChild(el("span", "act__type", `★ ${act.type || "—"}`));
   if (act.genre_family) kicker.appendChild(el("span", "act__fam", act.genre_family));
   card.appendChild(kicker);
-  card.appendChild(el("h3", "act__title", act.name));
+
+  const title = el("h3", "act__title");
+  const open = el("button", "act__open", act.name); open.type = "button";
+  open.onclick = () => openModal(act);
+  title.appendChild(open);
+  card.appendChild(title);
 
   if (act.genres_fine && act.genres_fine.length) {
     const tags = el("div", "act__tags");
@@ -657,6 +740,7 @@ function soundcloudEmbed(url) {
   return `https://w.soundcloud.com/player/?url=${encodeURIComponent(url)}&color=%23ECA14B&visual=false&hide_related=true&show_comments=false&show_reposts=false`;
 }
 function openModal(act) {
+  if (document.getElementById("modal").classList.contains("hidden")) lastFocused = document.activeElement;
   const panel = document.getElementById("modal-panel");
   panel.replaceChildren();
   const close = el("button", "modal-close", "×"); close.type = "button"; close.setAttribute("aria-label", "Close"); close.onclick = closeModal;
@@ -670,11 +754,14 @@ function openModal(act) {
 
   const mfav = el("button", "modal-fav" + (FAVS.has(act.slug) ? " on" : ""), FAVS.has(act.slug) ? t("in_plan") : t("add_plan"));
   mfav.type = "button";
+  mfav.setAttribute("aria-pressed", String(FAVS.has(act.slug)));
   mfav.onclick = () => {
     toggleFav(act.slug);
     const on = FAVS.has(act.slug);
     mfav.classList.toggle("on", on);
     mfav.textContent = on ? t("in_plan") : t("add_plan");
+    mfav.setAttribute("aria-pressed", String(on));
+    toast(on ? t("in_plan") : t("removed_plan"));
     if (currentTab === "plan") renderPlan();
   };
   panel.appendChild(mfav);
@@ -733,6 +820,7 @@ function openModal(act) {
   modal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   panel.scrollTop = 0;
+  close.focus();
 }
 function closeModal() {
   const modal = document.getElementById("modal");
@@ -740,10 +828,24 @@ function closeModal() {
   modal.setAttribute("aria-hidden", "true");
   document.getElementById("modal-panel").replaceChildren();
   document.body.style.overflow = "";
+  if (lastFocused && lastFocused.focus) lastFocused.focus();
+  lastFocused = null;
 }
 function wireModal() {
   document.querySelectorAll("#modal [data-close]").forEach((e) => (e.onclick = closeModal));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  document.addEventListener("keydown", (e) => {
+    if (document.getElementById("modal").classList.contains("hidden")) return;
+    if (e.key === "Escape") closeModal();
+    else if (e.key === "Tab") trapFocus(e);
+  });
+}
+function trapFocus(e) {
+  const panel = document.getElementById("modal-panel");
+  const f = panel.querySelectorAll('a[href], button:not([disabled]), input, [tabindex]:not([tabindex="-1"])');
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
 function wireFilterToggle() {

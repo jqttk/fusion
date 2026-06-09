@@ -10,8 +10,8 @@
 :root {
   /* ---- Families ------------------------------------------- */
   --font-sans:     'Inter', system-ui, -apple-system, sans-serif;
-  --font-display:  var(--font-sans);   /* headings / display = heavy Inter */
-  --font-stencil:  var(--font-sans);   /* legacy alias → Inter */
+  --font-display:  'Oswald', 'Inter Tight', var(--font-sans);   /* headings = condensed grotesk */
+  --font-stencil:  var(--font-display);
   --font-mono:     'Space Mono', ui-monospace, 'SFMono-Regular', monospace;
 
   /* ---- Weights -------------------------------------------- */

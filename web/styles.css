@@ -63,13 +63,11 @@
   color: var(--bone-2); background: transparent; cursor: pointer;
   transition: color var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
 }
-.chip:hover { border-color: var(--ochre); color: var(--ochre); }
+.chip:hover { border-color: var(--ochre); color: var(--ochre); background: var(--surface-inset); }
 .chip.active { background: var(--ochre); color: var(--ochre-ink); border-color: var(--ochre); }
 
 /* ---- Acts grid --------------------------------------------- */
 .acts {
-  max-width: var(--container); margin-inline: auto;
-  padding: var(--sp-5);
   display: grid; gap: var(--sp-4);
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
 }
@@ -81,9 +79,9 @@
   border-radius: var(--r-0);
   padding: var(--sp-5);
   display: flex; flex-direction: column;
-  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
-.act:hover { border-color: var(--ochre); background: var(--surface-inset); }
+.act:hover { border-color: var(--ochre); background: var(--surface-inset); transform: translateY(-2px); }
 
 .act__kicker {
   display: flex; align-items: baseline; justify-content: space-between;
@@ -102,9 +100,20 @@
 .act__title {
   font-family: var(--font-display); font-weight: 800;
   font-size: var(--fs-h3); line-height: var(--lh-tight);
-  letter-spacing: var(--ls-stencil); color: var(--ochre);
+  letter-spacing: var(--ls-stencil); color: var(--text-heading);
   margin: 0 0 var(--sp-3);
+  transition: color var(--dur-fast) var(--ease-out);
 }
+/* Title is the real modal trigger; ::after stretches it over the whole
+   card so the card is clickable, while .fav and .act__links sit above. */
+.act__open {
+  font: inherit; letter-spacing: inherit; color: inherit;
+  background: none; border: none; padding: 0; margin: 0;
+  text-align: left; cursor: pointer;
+}
+.act__open::after { content: ""; position: absolute; inset: 0; z-index: 0; }
+.act:hover .act__title,
+.act:has(.act__open:focus-visible) .act__title { color: var(--ochre); }
 .act__tags { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
 .tag {
   display: inline-flex; align-items: center;
@@ -116,12 +125,13 @@
 }
 .tag--mute { color: var(--bone-2); border-color: var(--line-2); }
 
-.act__links { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin-top: auto; padding-top: var(--sp-3); }
+.act__links { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin-top: auto; padding-top: var(--sp-3); position: relative; z-index: 1; }
 .act__links a {
   font-family: var(--font-sans); font-weight: var(--w-bold);
-  font-size: 12px; color: var(--ochre); text-decoration: none;
+  font-size: 12px; color: var(--bone-2); text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
 }
-.act__links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.act__links a:hover { color: var(--ochre); text-decoration: underline; text-underline-offset: 3px; }
 
 .act__meta {
   font-family: var(--font-mono); font-size: var(--fs-meta);
@@ -149,9 +159,15 @@
 }
 .tab:hover { border-color: var(--ochre); color: var(--ochre); }
 .tab.active { background: var(--ochre); color: var(--ochre-ink); border-color: var(--ochre); }
+.tab-badge {
+  display: inline-block; margin-left: 7px; vertical-align: baseline;
+  font-family: var(--font-mono); font-weight: var(--w-bold); font-size: 10px;
+  line-height: 1; padding: 2px 5px; border-radius: var(--r-pill);
+  background: var(--ochre); color: var(--ochre-ink);
+}
+.tab.active .tab-badge { background: var(--ochre-ink); color: var(--ochre); }
 .view > .inner { max-width: var(--container); margin-inline: auto; padding: var(--sp-5); }
 .section-label { margin: 0 0 var(--sp-4); }
-.acts { max-width: none; margin: 0; padding: 0; }
 .result-count { margin: 0 0 var(--sp-4); }
 
 /* ---- Overview: genre treemap ------------------------------- */
@@ -165,7 +181,7 @@
 .crumb-back:hover { color: var(--ochre); }
 .crumb-all { color: var(--ochre); }
 .crumb-all:hover { text-decoration: underline; text-underline-offset: 3px; }
-.crumb-title { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h4); color: var(--ochre); }
+.crumb-title { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h4); color: var(--text-heading); }
 
 .landscape { position: relative; width: 100%; }
 .tm-tile {
@@ -178,7 +194,8 @@
 }
 .tm-tile:hover { border-color: var(--ochre); z-index: 2; }
 .tm-inner { display: flex; flex-direction: column; gap: 2px; line-height: 1.05; }
-.tm-name { font-family: var(--font-display); font-weight: 800; font-size: 13px; color: var(--ochre); letter-spacing: -0.01em; word-break: break-word; }
+.tm-name { font-family: var(--font-display); font-weight: 800; font-size: 13px; color: var(--text-heading); letter-spacing: -0.01em; word-break: break-word; transition: color var(--dur-fast) var(--ease-out); }
+.tm-tile:hover .tm-name, .tm-tile:focus-visible .tm-name { color: var(--ochre); }
 .tm-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
 
 /* ---- Acts: finer filter panel ------------------------------ */
@@ -210,15 +227,15 @@
 .modal-close:hover { color: var(--ochre); }
 .modal-title {
   font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h2);
-  color: var(--ochre); line-height: var(--lh-tight); letter-spacing: var(--ls-stencil);
+  color: var(--text-heading); line-height: var(--lh-tight); letter-spacing: var(--ls-stencil);
   margin: var(--sp-2) 0 var(--sp-3);
 }
 .modal-meta { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); display: flex; gap: var(--sp-4); margin: var(--sp-3) 0; }
 .embed { margin: var(--sp-4) 0; }
 .embed iframe { width: 100%; border: 0; display: block; }
 .modal-links { display: flex; flex-wrap: wrap; gap: var(--sp-4); margin: var(--sp-4) 0; }
-.modal-links a { font-family: var(--font-sans); font-weight: var(--w-bold); font-size: 13px; color: var(--ochre); text-decoration: none; }
-.modal-links a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.modal-links a { font-family: var(--font-sans); font-weight: var(--w-bold); font-size: 13px; color: var(--bone-2); text-decoration: none; transition: color var(--dur-fast) var(--ease-out); }
+.modal-links a:hover { color: var(--ochre); text-decoration: underline; text-underline-offset: 3px; }
 .modal-section { margin: var(--sp-5) 0 var(--sp-2); }
 .sim-list { display: flex; flex-direction: column; }
 .sim-row {
@@ -375,8 +392,80 @@ body.eco .tm-tile { background: rgba(185, 126, 53, 0.10) !important; }
 .nav-field { display: flex; flex-direction: column; gap: var(--sp-2); flex: 1; min-width: 180px; }
 .nav-select { font-family: var(--font-sans); font-size: var(--fs-body); color: var(--bone); background: var(--surface-card); border: var(--bw-rule) solid var(--line-2); padding: 10px 12px; cursor: pointer; }
 .nav-select:focus { outline: none; border-color: var(--ochre); }
-.nav-result { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h3); color: var(--ochre); letter-spacing: -0.01em; padding: var(--sp-4) 0; border-top: var(--bw-hair) solid var(--line); }
+.nav-result { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h3); color: var(--text-heading); letter-spacing: -0.01em; padding: var(--sp-4) 0; border-top: var(--bw-hair) solid var(--line); }
+
+/* ---- Loading skeleton + error panel ----------------------- */
+.skeleton { display: flex; flex-wrap: wrap; gap: var(--sp-3); }
+.skel-tile {
+  flex: 1 1 120px; height: 124px;
+  background: var(--surface-card); border: var(--bw-hair) solid var(--line);
+  animation: skel-pulse 1.3s var(--ease-out) infinite;
+}
+@keyframes skel-pulse { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.95; } }
+
+.error-panel {
+  border: var(--bw-hair) solid var(--alarm);
+  padding: var(--sp-6) var(--sp-5);
+  display: flex; flex-direction: column; align-items: flex-start; gap: var(--sp-3);
+}
+.error-title { font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h4); color: var(--bone); margin: 0; }
+.error-msg { font-family: var(--font-sans); font-size: var(--fs-body); color: var(--text-body); margin: 0; max-width: 60ch; }
+.error-detail { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-faint); margin: 0; }
+.error-retry {
+  font-family: var(--font-mono); font-weight: var(--w-bold); font-size: 12px;
+  letter-spacing: 0.1em; text-transform: uppercase; padding: 9px 16px;
+  background: var(--ochre); color: var(--ochre-ink); border: none; cursor: pointer;
+  margin-top: var(--sp-2); transition: background var(--dur-fast) var(--ease-out);
+}
+.error-retry:hover { background: var(--ochre-hover); }
+
+/* ---- Toast (favorite confirmation) ------------------------- */
+.toast {
+  position: fixed; left: 50%; bottom: var(--sp-6); z-index: var(--z-overlay);
+  transform: translate(-50%, 12px); opacity: 0; pointer-events: none;
+  font-family: var(--font-mono); font-weight: var(--w-bold); font-size: 12px;
+  letter-spacing: 0.06em; padding: 9px 16px;
+  background: var(--surface-card); color: var(--bone);
+  border: var(--bw-hair) solid var(--ochre);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ---- Visible focus ring (wires the --focus-ring token) ----- */
+.chip:focus-visible, .tab:focus-visible, .toggle:focus-visible,
+.filter-toggle:focus-visible, .fav:focus-visible, .tag:focus-visible, .disc-surprise:focus-visible,
+.ics-btn:focus-visible, .crumb-back:focus-visible, .crumb-all:focus-visible, .tm-tile:focus-visible,
+.sim-row:focus-visible, .tl-row:focus-visible, .modal-fav:focus-visible, .modal-close:focus-visible,
+.nav-select:focus-visible, .active-x:focus-visible, .error-retry:focus-visible,
+.act__open:focus-visible, .act__links a:focus-visible, .modal-links a:focus-visible {
+  outline: 2px solid var(--focus-ring); outline-offset: 2px;
+}
+/* Card-level ring when its title button has keyboard focus */
+.act:has(.act__open:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.act:has(.act__open:focus-visible) .act__open:focus-visible { outline: none; }
+
+/* ---- Brand wordmark (text) + Oswald display refinements ---- */
+.wordmark-text {
+  font-family: var(--font-display); font-weight: 700; font-size: 30px;
+  letter-spacing: 0.02em; text-transform: uppercase; color: var(--ochre); line-height: 1;
+}
+.act__title, .modal-title, .crumb-title, .nav-result, .tm-name, .fam-name,
+h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
+
+/* ---- Disclaimer footer ------------------------------------- */
+.site-footer {
+  max-width: var(--container); margin: var(--sp-8) auto 0;
+  padding: var(--sp-6) var(--sp-5) var(--sp-8);
+  border-top: var(--bw-hair) solid var(--line);
+  font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: var(--text-faint);
+}
+.site-footer p { margin: 0 0 var(--sp-3); }
+.site-footer strong { color: var(--text-muted); }
+.site-footer a { color: var(--ash); }
+.site-footer a:hover { color: var(--ochre); }
+
+@media (max-width: 640px) { .wordmark-text { font-size: 24px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
 }
