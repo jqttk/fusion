@@ -19,7 +19,7 @@ def main(force: bool = False) -> None:
     review = enrich_acts(acts)
     links_added = enrich_links(acts)
     compute_similar(acts)
-    data = build_dataset(acts)
+    data = build_dataset(acts, timetable_path=Path(__file__).resolve().parent.parent / "web" / "timetable.json")
     write_dataset(data)
 
     # Write the unmapped-tag review list (most common first) to grow the taxonomy.
