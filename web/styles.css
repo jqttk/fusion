@@ -526,3 +526,13 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
   font-weight: var(--w-bold);
 }
 .status-banner.hidden { display: none; }
+
+.modal-remind {
+  display: inline-block; margin-left: var(--sp-3); min-height: 44px;
+  font-family: var(--font-sans); font-weight: var(--w-bold); font-size: 13px;
+  color: var(--bone-2); background: transparent;
+  border: var(--bw-rule) solid var(--line-2); padding: 0 var(--sp-4); cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.modal-remind:hover { border-color: var(--ochre); color: var(--ochre); }
+.modal-note { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); margin: var(--sp-3) 0 0; }

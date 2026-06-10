@@ -17,6 +17,9 @@ const I18N = {
     all_fam_acts: (f) => `Alle ${f} Acts →`,
     people_also: "Andere Leute hören auch",
     in_plan: "★ In Mein Plan", add_plan: "☆ Zu Mein Plan",
+    remind_btn: "🗓 Erinnern",
+    remind_done: "Im Kalender gespeichert",
+    no_set_note: "Spielzeiten kommen mit dem 2026-Lineup.",
     removed_plan: "Aus Mein Plan entfernt",
     fav_add_label: "Zu Mein Plan hinzufügen", fav_remove_label: "Aus Mein Plan entfernen",
     surprise: "★ Überrasch mich",
@@ -59,6 +62,9 @@ const I18N = {
     all_fam_acts: (f) => `All ${f} acts →`,
     people_also: "People also listen",
     in_plan: "★ In My Plan", add_plan: "☆ Add to My Plan",
+    remind_btn: "🗓 Remind me",
+    remind_done: "Saved to calendar",
+    no_set_note: "Set times arrive with the 2026 line-up.",
     removed_plan: "Removed from My Plan",
     fav_add_label: "Add to My Plan", fav_remove_label: "Remove from My Plan",
     surprise: "★ Surprise me",
@@ -825,6 +831,14 @@ function openModal(act) {
     if (currentTab === "plan") renderPlan();
   };
   panel.appendChild(mfav);
+
+  if (act.set) {
+    const rem = el("button", "modal-remind", t("remind_btn")); rem.type = "button";
+    rem.onclick = () => { downloadICSBlob([act], act.slug + ".ics"); toast(t("remind_done")); };
+    panel.appendChild(rem);
+  } else if (act.is_music) {
+    panel.appendChild(el("p", "modal-note", t("no_set_note")));
+  }
 
   if (act.genres_fine && act.genres_fine.length) {
     const tags = el("div", "act__tags");
