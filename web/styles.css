@@ -444,11 +444,7 @@ body.eco .tm-tile { background: rgba(185, 126, 53, 0.10) !important; }
 .act:has(.act__open:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .act:has(.act__open:focus-visible) .act__open:focus-visible { outline: none; }
 
-/* ---- Brand wordmark (text) + Oswald display refinements ---- */
-.wordmark-text {
-  font-family: var(--font-display); font-weight: 700; font-size: 30px;
-  letter-spacing: 0.02em; text-transform: uppercase; color: var(--ochre); line-height: 1;
-}
+/* ---- Oswald display refinements ---- */
 .act__title, .modal-title, .crumb-title, .nav-result, .tm-name, .fam-name,
 h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 
@@ -464,7 +460,10 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 .site-footer a { color: var(--ash); }
 .site-footer a:hover { color: var(--ochre); }
 
-@media (max-width: 640px) { .wordmark-text { font-size: 24px; } }
+@media (max-width: 640px) {
+  .wordmark { height: 36px; }
+  .site-kicker { margin-top: var(--sp-3); }
+}
 
 /* ---- Now / Next — landing schedule widget ------------------ */
 .now-next { margin: 0 0 var(--sp-6); }
