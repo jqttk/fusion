@@ -17,6 +17,9 @@ const I18N = {
     all_fam_acts: (f) => `Alle ${f} Acts →`,
     people_also: "Andere Leute hören auch",
     in_plan: "★ In Mein Plan", add_plan: "☆ Zu Mein Plan",
+    remind_btn: "🗓 Erinnern",
+    remind_done: "Im Kalender gespeichert",
+    no_set_note: "Spielzeiten kommen mit dem 2026-Lineup.",
     removed_plan: "Aus Mein Plan entfernt",
     fav_add_label: "Zu Mein Plan hinzufügen", fav_remove_label: "Aus Mein Plan entfernen",
     surprise: "★ Überrasch mich",
@@ -35,6 +38,8 @@ const I18N = {
     tab_map: "Karte",
     tt_sample: "Beispiel-Set-Zeiten & -Gelände (Vorschau) — echte Daten kommen mit dem offiziellen Fusion-2026-Feed.",
     ics_btn: "Kalender (.ics)",
+    status_live: (y) => `✓ Das ${y}-Lineup ist online!`,
+    status_old: (d) => `Aktuell: 2025-Lineup · zuletzt geprüft am ${d}`,
     clash: "Überschneidung",
     no_plan_times: "Markiere Acts mit ★ — hier baut sich dein chronologischer Tagesablauf.",
     nav_from: "Von", nav_to: "Nach",
@@ -57,6 +62,9 @@ const I18N = {
     all_fam_acts: (f) => `All ${f} acts →`,
     people_also: "People also listen",
     in_plan: "★ In My Plan", add_plan: "☆ Add to My Plan",
+    remind_btn: "🗓 Remind me",
+    remind_done: "Saved to calendar",
+    no_set_note: "Set times arrive with the 2026 line-up.",
     removed_plan: "Removed from My Plan",
     fav_add_label: "Add to My Plan", fav_remove_label: "Remove from My Plan",
     surprise: "★ Surprise me",
@@ -75,6 +83,8 @@ const I18N = {
     tab_map: "Map",
     tt_sample: "Sample set-times & grounds (preview) — real data arrives with the official Fusion 2026 feed.",
     ics_btn: "Calendar (.ics)",
+    status_live: (y) => `✓ The ${y} line-up is live!`,
+    status_old: (d) => `Currently: 2025 line-up · last checked ${d}`,
     clash: "Clash",
     no_plan_times: "Tag acts with ★ — your chronological day plan builds up here.",
     nav_from: "From", nav_to: "To",
@@ -92,6 +102,7 @@ let lang = localStorage.getItem("fusion:lang") || ((navigator.language || "de").
 let eco = localStorage.getItem("fusion:eco") === "1";
 let ALL = [], BY_SLUG = {}, BYTYPE = {}, COUNTS = { total: 0, music: 0, withGenre: 0 };
 let TT = null, FLOORS = {}, ZONES = {}, DAYS = [];
+let META = null;
 let FAMILIES = {}, expandedFamily = null, currentTab = "overview";
 let filters = { q: "", type: "Alle", energy: null, bpmMin: MINBPM, bpmMax: MAXBPM, family: null, genre: null, hoerbar: false, sort: "az" };
 let FAVS = new Set(JSON.parse(localStorage.getItem("fusion:favs") || "[]"));
@@ -121,11 +132,13 @@ async function load() {
     BY_SLUG = Object.fromEntries(ALL.map((a) => [a.slug, a]));
     BYTYPE = data.counts.by_type;
     COUNTS = { total: data.counts.total, music: data.counts.music, withGenre: data.counts.with_genre ?? 0 };
+    META = data.meta || null;
     buildAggregates();
     try { const tr = await fetch("timetable.json"); if (tr.ok) { TT = await tr.json(); buildTimetable(); } } catch (e) { /* timetable optional */ }
     buildBpmSlider();
     renderFilterChips();
     updateStats();
+    renderStatusBanner();
     wireToggles();
     wireTabs();
     wireFilterToggle();
@@ -327,6 +340,25 @@ function squarifiedTreemap(items, width, height) {
   }
   if (row.length) place();
   return rects;
+}
+function fmtDate(iso) {
+  try {
+    return new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE",
+      { year: "numeric", month: "short", day: "numeric" });
+  } catch { return iso; }
+}
+function renderStatusBanner() {
+  const b = document.getElementById("status-banner");
+  if (!b) return;
+  if (!META) { b.classList.add("hidden"); return; }
+  if (META.timetable_available) {
+    b.textContent = t("status_live", META.season || "");
+    b.className = "status-banner live";
+  } else {
+    b.textContent = t("status_old", fmtDate(META.generated_at));
+    b.className = "status-banner";
+  }
+  b.classList.remove("hidden");
 }
 function renderNowNext() {
   const box = document.getElementById("now-next");
@@ -561,27 +593,37 @@ function markClashes(acts) {
 /* ---- ICS calendar export (phone calendar does the reminder) ---- */
 function icsDT(date, time) { return date.replace(/-/g, "") + "T" + time.replace(":", "") + "00"; }
 function icsEsc(s) { return String(s).replace(/([\\;,])/g, "\\$1").replace(/\n/g, " "); }
+const ICS_VTZ = [
+  "BEGIN:VTIMEZONE", "TZID:Europe/Berlin",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST",
+  "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET",
+  "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+  "END:VTIMEZONE",
+];
 function buildICS(acts) {
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Discover Fusion//Timetable//EN", "CALSCALE:GREGORIAN"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Discover Fusion//Timetable//EN", "CALSCALE:GREGORIAN", ...ICS_VTZ];
   for (const a of acts) {
     const s = a.set; const fname = (FLOORS[s.floor] || {}).name || s.floor;
-    L.push("BEGIN:VEVENT", "UID:" + a.slug + "@discover-fusion", "DTSTART:" + icsDT(s.date, s.start), "DTEND:" + icsDT(s.date, s.end),
+    L.push("BEGIN:VEVENT", "UID:" + a.slug + "@discover-fusion",
+      "DTSTART;TZID=Europe/Berlin:" + icsDT(s.date, s.start),
+      "DTEND;TZID=Europe/Berlin:" + icsDT(s.date, s.end),
       "SUMMARY:" + icsEsc(a.name + " — " + fname), "LOCATION:" + icsEsc(fname),
       "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(a.name + " startet gleich · " + fname), "END:VALARM", "END:VEVENT");
   }
   L.push("END:VCALENDAR");
   return L.join("\r\n");
 }
-function downloadICS() {
-  const acts = ALL.filter((a) => FAVS.has(a.slug) && a.set);
+function downloadICSBlob(acts, filename) {
   if (!acts.length) return;
   const blob = new Blob([buildICS(acts)], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = "discover-fusion.ics";
+  a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function downloadICS() { downloadICSBlob(ALL.filter((a) => FAVS.has(a.slug) && a.set), "discover-fusion.ics"); }
 
 /* ---- Timetable build + sample sets ---- */
 function strHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
@@ -789,6 +831,14 @@ function openModal(act) {
     if (currentTab === "plan") renderPlan();
   };
   panel.appendChild(mfav);
+
+  if (act.set) {
+    const rem = el("button", "modal-remind", t("remind_btn")); rem.type = "button";
+    rem.onclick = () => { downloadICSBlob([act], act.slug + ".ics"); toast(t("remind_done")); };
+    panel.appendChild(rem);
+  } else if (act.is_music) {
+    panel.appendChild(el("p", "modal-note", t("no_set_note")));
+  }
 
   if (act.genres_fine && act.genres_fine.length) {
     const tags = el("div", "act__tags");
