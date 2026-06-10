@@ -1,9 +1,8 @@
 /* Discover Fusion — offline service worker */
-const CACHE = "soundmap-v6";
+const CACHE = "discover-fusion-v7";
 const ASSETS = [
   "./",
   "index.html",
-  "legal.html",
   "app.js",
   "styles.css",
   "data.json",
