@@ -587,27 +587,37 @@ function markClashes(acts) {
 /* ---- ICS calendar export (phone calendar does the reminder) ---- */
 function icsDT(date, time) { return date.replace(/-/g, "") + "T" + time.replace(":", "") + "00"; }
 function icsEsc(s) { return String(s).replace(/([\\;,])/g, "\\$1").replace(/\n/g, " "); }
+const ICS_VTZ = [
+  "BEGIN:VTIMEZONE", "TZID:Europe/Berlin",
+  "BEGIN:DAYLIGHT", "TZOFFSETFROM:+0100", "TZOFFSETTO:+0200", "TZNAME:CEST",
+  "DTSTART:19700329T020000", "RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU", "END:DAYLIGHT",
+  "BEGIN:STANDARD", "TZOFFSETFROM:+0200", "TZOFFSETTO:+0100", "TZNAME:CET",
+  "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
+  "END:VTIMEZONE",
+];
 function buildICS(acts) {
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Discover Fusion//Timetable//EN", "CALSCALE:GREGORIAN"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Discover Fusion//Timetable//EN", "CALSCALE:GREGORIAN", ...ICS_VTZ];
   for (const a of acts) {
     const s = a.set; const fname = (FLOORS[s.floor] || {}).name || s.floor;
-    L.push("BEGIN:VEVENT", "UID:" + a.slug + "@discover-fusion", "DTSTART:" + icsDT(s.date, s.start), "DTEND:" + icsDT(s.date, s.end),
+    L.push("BEGIN:VEVENT", "UID:" + a.slug + "@discover-fusion",
+      "DTSTART;TZID=Europe/Berlin:" + icsDT(s.date, s.start),
+      "DTEND;TZID=Europe/Berlin:" + icsDT(s.date, s.end),
       "SUMMARY:" + icsEsc(a.name + " — " + fname), "LOCATION:" + icsEsc(fname),
       "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(a.name + " startet gleich · " + fname), "END:VALARM", "END:VEVENT");
   }
   L.push("END:VCALENDAR");
   return L.join("\r\n");
 }
-function downloadICS() {
-  const acts = ALL.filter((a) => FAVS.has(a.slug) && a.set);
+function downloadICSBlob(acts, filename) {
   if (!acts.length) return;
   const blob = new Blob([buildICS(acts)], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = url; a.download = "discover-fusion.ics";
+  a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+function downloadICS() { downloadICSBlob(ALL.filter((a) => FAVS.has(a.slug) && a.set), "discover-fusion.ics"); }
 
 /* ---- Timetable build + sample sets ---- */
 function strHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
