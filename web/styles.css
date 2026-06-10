@@ -376,7 +376,12 @@ body.eco .tm-tile { background: rgba(185, 126, 53, 0.10) !important; }
   .controls-top { flex-wrap: wrap; }
   .filter-grid { gap: var(--sp-4); }
   .acts, .disc-grid { grid-template-columns: 1fr; }
-  .modal-panel { width: 100%; border-left: none; padding: var(--sp-6) var(--sp-4) var(--sp-8); }
+  .site-header > .inner { padding-top: calc(var(--sp-5) + env(safe-area-inset-top)); }
+  .modal-panel {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-height: 100%;
+    border-left: none; overflow-y: auto;
+    padding: calc(var(--sp-6) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-8) + env(safe-area-inset-bottom));
+  }
   .disc-surprise { width: 100%; }
 }
 
