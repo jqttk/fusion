@@ -35,6 +35,8 @@ const I18N = {
     tab_map: "Karte",
     tt_sample: "Beispiel-Set-Zeiten & -Gelände (Vorschau) — echte Daten kommen mit dem offiziellen Fusion-2026-Feed.",
     ics_btn: "Kalender (.ics)",
+    status_live: (y) => `✓ Das ${y}-Lineup ist online!`,
+    status_old: (d) => `Aktuell: 2025-Lineup · zuletzt geprüft am ${d}`,
     clash: "Überschneidung",
     no_plan_times: "Markiere Acts mit ★ — hier baut sich dein chronologischer Tagesablauf.",
     nav_from: "Von", nav_to: "Nach",
@@ -75,6 +77,8 @@ const I18N = {
     tab_map: "Map",
     tt_sample: "Sample set-times & grounds (preview) — real data arrives with the official Fusion 2026 feed.",
     ics_btn: "Calendar (.ics)",
+    status_live: (y) => `✓ The ${y} line-up is live!`,
+    status_old: (d) => `Currently: 2025 line-up · last checked ${d}`,
     clash: "Clash",
     no_plan_times: "Tag acts with ★ — your chronological day plan builds up here.",
     nav_from: "From", nav_to: "To",
@@ -92,6 +96,7 @@ let lang = localStorage.getItem("fusion:lang") || ((navigator.language || "de").
 let eco = localStorage.getItem("fusion:eco") === "1";
 let ALL = [], BY_SLUG = {}, BYTYPE = {}, COUNTS = { total: 0, music: 0, withGenre: 0 };
 let TT = null, FLOORS = {}, ZONES = {}, DAYS = [];
+let META = null;
 let FAMILIES = {}, expandedFamily = null, currentTab = "overview";
 let filters = { q: "", type: "Alle", energy: null, bpmMin: MINBPM, bpmMax: MAXBPM, family: null, genre: null, hoerbar: false, sort: "az" };
 let FAVS = new Set(JSON.parse(localStorage.getItem("fusion:favs") || "[]"));
@@ -121,11 +126,13 @@ async function load() {
     BY_SLUG = Object.fromEntries(ALL.map((a) => [a.slug, a]));
     BYTYPE = data.counts.by_type;
     COUNTS = { total: data.counts.total, music: data.counts.music, withGenre: data.counts.with_genre ?? 0 };
+    META = data.meta || null;
     buildAggregates();
     try { const tr = await fetch("timetable.json"); if (tr.ok) { TT = await tr.json(); buildTimetable(); } } catch (e) { /* timetable optional */ }
     buildBpmSlider();
     renderFilterChips();
     updateStats();
+    renderStatusBanner();
     wireToggles();
     wireTabs();
     wireFilterToggle();
@@ -327,6 +334,25 @@ function squarifiedTreemap(items, width, height) {
   }
   if (row.length) place();
   return rects;
+}
+function fmtDate(iso) {
+  try {
+    return new Date(iso).toLocaleDateString(lang === "en" ? "en-GB" : "de-DE",
+      { year: "numeric", month: "short", day: "numeric" });
+  } catch { return iso; }
+}
+function renderStatusBanner() {
+  const b = document.getElementById("status-banner");
+  if (!b) return;
+  if (!META) { b.classList.add("hidden"); return; }
+  if (META.timetable_available) {
+    b.textContent = t("status_live", META.season || "");
+    b.className = "status-banner live";
+  } else {
+    b.textContent = t("status_old", fmtDate(META.generated_at));
+    b.className = "status-banner";
+  }
+  b.classList.remove("hidden");
 }
 function renderNowNext() {
   const box = document.getElementById("now-next");

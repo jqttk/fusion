@@ -508,3 +508,21 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* Lineup-Status-Banner */
+.status-banner {
+  max-width: var(--container);
+  margin: var(--sp-4) auto 0;
+  padding: var(--sp-3) var(--sp-5);
+  font-family: var(--font-mono);
+  font-size: var(--fs-meta);
+  color: var(--text-muted);
+  border: var(--bw-hair) solid var(--line);
+  border-left: var(--bw-rule) solid var(--line-2);
+}
+.status-banner.live {
+  color: var(--ochre);
+  border-left-color: var(--ochre);
+  font-weight: var(--w-bold);
+}
+.status-banner.hidden { display: none; }
