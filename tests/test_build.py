@@ -1,3 +1,6 @@
+import json
+from datetime import datetime
+
 from fusion.build import build_dataset
 from fusion.models import Act
 
@@ -38,10 +41,6 @@ def test_build_dataset_genre_counts():
     assert data["counts"]["by_family"]["Techno"] == 2
     assert data["counts"]["by_family"]["House"] == 1
     assert data["counts"]["with_genre"] == 3
-
-
-import json
-from datetime import datetime
 
 
 def test_build_dataset_meta_defaults():
