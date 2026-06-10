@@ -460,11 +460,6 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 .site-footer a { color: var(--ash); }
 .site-footer a:hover { color: var(--ochre); }
 
-@media (max-width: 640px) {
-  .wordmark { height: 36px; }
-  .site-kicker { margin-top: var(--sp-3); }
-}
-
 /* ---- Now / Next — landing schedule widget ------------------ */
 .now-next { margin: 0 0 var(--sp-6); }
 .now-next > .fsn-label { display: block; margin: 0 0 var(--sp-3); }
