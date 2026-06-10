@@ -383,6 +383,17 @@ body.eco .tm-tile { background: rgba(185, 126, 53, 0.10) !important; }
     padding: calc(var(--sp-6) + env(safe-area-inset-top)) var(--sp-4) calc(var(--sp-8) + env(safe-area-inset-bottom));
   }
   .disc-surprise { width: 100%; }
+  /* Filter als Bottom-Sheet (Toggle setzt .filter-panel ohne .collapsed) */
+  .filter-panel:not(.collapsed) {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-overlay);
+    max-height: 70vh; overflow-y: auto; margin: 0;
+    background: var(--surface-card); border-top: var(--bw-rule) solid var(--line-2);
+    padding: var(--sp-5) var(--sp-5) calc(var(--sp-6) + 56px + env(safe-area-inset-bottom));
+  }
+  .filter-grid { flex-direction: column; gap: var(--sp-5); }
+  /* Tap-Targets ≥44px */
+  .chip, .toggle, .filter-toggle, .fav, .modal-fav { min-height: 44px; }
+  .search-field input { min-height: 44px; }
 }
 
 /* ---- Timetable: banner, plan head, timeline ---------------- */
