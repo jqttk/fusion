@@ -16,9 +16,20 @@ REVIEW_PATH = Path(__file__).resolve().parent.parent / "cache" / "unmapped_tags.
 def main(force: bool = False) -> None:
     html = fetch_program(force=force)
     acts = parse_acts(html)
-    review = enrich_acts(acts)
-    links_added = enrich_links(acts)
-    compute_similar(acts)
+    try:
+        review = enrich_acts(acts)
+    except Exception as e:  # noqa: BLE001 — CI darf an Bandcamp-Blocks nicht sterben
+        print(f"WARN enrich skipped: {e}")
+        review = {"enriched": 0, "unmapped_tag_counts": {}}
+    try:
+        links_added = enrich_links(acts)
+    except Exception as e:  # noqa: BLE001
+        print(f"WARN links skipped: {e}")
+        links_added = {"added_spotify": 0, "added_soundcloud": 0}
+    try:
+        compute_similar(acts)
+    except Exception as e:  # noqa: BLE001
+        print(f"WARN similar skipped: {e}")
     data = build_dataset(acts, timetable_path=Path(__file__).resolve().parent.parent / "web" / "timetable.json")
     write_dataset(data)
 
