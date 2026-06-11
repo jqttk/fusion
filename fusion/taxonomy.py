@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 # Canonical SOUND genre -> sound family. Sound-only: presentation form (band vs
 # dj) lives in act.type, never here. Grows via the unmapped-tag review list.
@@ -56,44 +57,56 @@ TAG_ALIASES: dict[str, str] = {
     "kuduros": "kuduro", "alt rock": "alternative rock",
 }
 
-GENRE_FAMILY = SOUND_FAMILY  # transitional: A2 replaces normalize_tags to use SOUND_FAMILY directly
-
-# Family priority when an act has tags from several families: the most specific
-# / most informative wins over the generic "Electronic".
-_FAMILY_PRIORITY = [
-    "Techno", "House", "DnB/Breaks", "Dub/Reggae", "Bass/Club", "Trance/Psy",
-    "Ambient/Downtempo", "Electro/IDM", "Band/Live", "Electronic",
+# Tie-break when two families have equal votes: most specific/identifying first,
+# broad/vague families (Indie/Pop, Electro/IDM, Ambient) last.
+TIE_BREAK: list[str] = [
+    "Techno", "House", "Trance/Psy", "DnB/Breaks", "Bass/Club", "Dub/Reggae",
+    "HipHop/Rap", "Jazz/Funk/Soul", "Metal/Hardcore", "Punk/Rock",
+    "Folk/Songwriter", "Global/World", "Indie/Pop", "Electro/IDM", "Ambient/Downtempo",
 ]
+
+
+def assign_family(votes: Counter) -> str | None:
+    """Family with the most votes; ties resolved by TIE_BREAK; None if no votes."""
+    if not votes:
+        return None
+    top = max(votes.values())
+    leaders = [fam for fam, n in votes.items() if n == top]
+    if len(leaders) == 1:
+        return leaders[0]
+    for fam in TIE_BREAK:
+        if fam in leaders:
+            return fam
+    return sorted(leaders)[0]
 
 
 def normalize_tags(tags: list[str]) -> dict:
     """Map raw tags -> {genres_fine, genre_family, unmapped}.
 
-    genres_fine: canonical genres recognised in the seed (deduped, order kept).
-    genre_family: the highest-priority family among matched genres, else "Other".
-    unmapped: raw tags not recognised as a genre (locations, niche styles) — fed
-    into the review list to grow the taxonomy.
+    genres_fine: canonical genres + recognised generic tags (deduped, order kept).
+    genre_family: family with the most non-generic votes (ties -> TIE_BREAK), else None.
+    unmapped: raw tags not recognised at all -> review list to grow the taxonomy.
     """
     genres_fine: list[str] = []
-    families: set[str] = set()
     unmapped: list[str] = []
     seen: set[str] = set()
+    votes: Counter = Counter()
     for raw in tags:
         canonical = TAG_ALIASES.get(raw, raw)
-        family = GENRE_FAMILY.get(canonical)
+        if canonical in GENERIC_TAGS:
+            if canonical not in seen:
+                seen.add(canonical)
+                genres_fine.append(canonical)
+            continue
+        family = SOUND_FAMILY.get(canonical)
         if family is None:
             unmapped.append(raw)
             continue
         if canonical not in seen:
             seen.add(canonical)
             genres_fine.append(canonical)
-        families.add(family)
-    genre_family = "Other"
-    for fam in _FAMILY_PRIORITY:
-        if fam in families:
-            genre_family = fam
-            break
-    return {"genres_fine": genres_fine, "genre_family": genre_family, "unmapped": unmapped}
+        votes[family] += 1
+    return {"genres_fine": genres_fine, "genre_family": assign_family(votes), "unmapped": unmapped}
 
 
 # Genre-typical BPM per family: (value, low, high). Ambient has no meaningful BPM.
