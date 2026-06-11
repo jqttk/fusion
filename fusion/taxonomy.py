@@ -109,31 +109,24 @@ def normalize_tags(tags: list[str]) -> dict:
     return {"genres_fine": genres_fine, "genre_family": assign_family(votes), "unmapped": unmapped}
 
 
-# Genre-typical BPM per family: (value, low, high). Ambient has no meaningful BPM.
+# Genre-typical BPM per family: (value, low, high). 0 -> reported as None.
 FAMILY_BPM: dict[str, tuple[int, int, int]] = {
-    "Techno": (132, 125, 140),
-    "House": (124, 118, 128),
-    "DnB/Breaks": (172, 160, 176),
-    "Dub/Reggae": (75, 60, 90),
-    "Bass/Club": (140, 130, 150),
-    "Trance/Psy": (140, 134, 145),
-    "Ambient/Downtempo": (0, 0, 0),  # sentinel -> reported as None
-    "Electro/IDM": (128, 118, 140),
-    "Band/Live": (0, 0, 0),
-    "Electronic": (124, 110, 140),
+    "Techno": (132, 125, 140), "House": (124, 118, 128), "Trance/Psy": (140, 134, 145),
+    "DnB/Breaks": (172, 160, 176), "Bass/Club": (140, 130, 150),
+    "Dub/Reggae": (75, 60, 90), "Electro/IDM": (128, 118, 140),
+    "Ambient/Downtempo": (0, 0, 0),
+    "Punk/Rock": (0, 0, 0), "Indie/Pop": (0, 0, 0), "Metal/Hardcore": (0, 0, 0),
+    "Jazz/Funk/Soul": (0, 0, 0), "HipHop/Rap": (90, 80, 100),
+    "Folk/Songwriter": (0, 0, 0), "Global/World": (0, 0, 0),
 }
 
 FAMILY_ENERGY: dict[str, str] = {
-    "Techno": "Driving",
-    "House": "Driving",
-    "DnB/Breaks": "Euphoric",
-    "Dub/Reggae": "Warm",
-    "Bass/Club": "Euphoric",
-    "Trance/Psy": "Euphoric",
-    "Ambient/Downtempo": "Deep",
-    "Electro/IDM": "Warm",
-    "Band/Live": "Warm",
-    "Electronic": "Warm",
+    "Techno": "Driving", "House": "Driving", "Trance/Psy": "Euphoric",
+    "DnB/Breaks": "Euphoric", "Bass/Club": "Euphoric", "Dub/Reggae": "Warm",
+    "Electro/IDM": "Warm", "Ambient/Downtempo": "Deep",
+    "Punk/Rock": "Driving", "Indie/Pop": "Warm", "Metal/Hardcore": "Euphoric",
+    "Jazz/Funk/Soul": "Warm", "HipHop/Rap": "Warm",
+    "Folk/Songwriter": "Deep", "Global/World": "Warm",
 }
 
 _BPM_TAG_RE = re.compile(r"\b(\d{2,3})\s*bpm\b")
@@ -142,7 +135,7 @@ _BPM_TAG_RE = re.compile(r"\b(\d{2,3})\s*bpm\b")
 def estimate_bpm(genre_family: str, genres_fine: list[str], tags: list[str]) -> dict:
     """Estimate BPM. An explicit '<n> bpm' tag wins (source=tag, high);
     otherwise a genre-typical value from the family (source=genre, mid);
-    families without meaningful tempo (Ambient, Band/Live, Other) -> None.
+    families without meaningful tempo (Ambient, band/acoustic families) -> None.
     """
     for tag in tags:
         m = _BPM_TAG_RE.search(tag)
@@ -156,5 +149,5 @@ def estimate_bpm(genre_family: str, genres_fine: list[str], tags: list[str]) -> 
     return {"value": value, "range": [lo, hi], "confidence": "mid", "source": "genre"}
 
 
-def estimate_energy(genre_family: str) -> str:
-    return FAMILY_ENERGY.get(genre_family, "Warm")
+def estimate_energy(genre_family: str | None) -> str | None:
+    return FAMILY_ENERGY.get(genre_family)
