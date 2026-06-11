@@ -495,24 +495,50 @@ function updateActiveFilter() {
   tag.appendChild(x); box.appendChild(tag);
 }
 
-function matches(act) {
+function matchesExcept(act, skip) {
   const f = filters;
-  if (f.q) {
+  if (skip !== "q" && f.q) {
     const inName = act.name.toLowerCase().includes(f.q);
     const inGenre = (act.genres_fine || []).some((g) => g.toLowerCase().includes(f.q));
     if (!inName && !inGenre) return false;
   }
-  if (f.type === "Musik") { if (!["Band", "Live Act", "DJ"].includes(act.type)) return false; }
-  else if (f.type !== "Alle") { if (act.type !== f.type) return false; }
-  if (f.family && act.genre_family !== f.family) return false;
-  if (f.genre && !(act.genres_fine || []).includes(f.genre)) return false;
-  if (f.energy && act.energy !== f.energy) return false;
-  if (f.bpmMin > MINBPM || f.bpmMax < MAXBPM) {
+  if (skip !== "type") {
+    if (f.type === "Musik") { if (!["Band", "Live Act", "DJ"].includes(act.type)) return false; }
+    else if (f.type !== "Alle") { if (act.type !== f.type) return false; }
+  }
+  if (skip !== "family" && f.family && act.genre_family !== f.family) return false;
+  if (skip !== "genre" && f.genre && !(act.genres_fine || []).includes(f.genre)) return false;
+  if (skip !== "energy" && f.energy && act.energy !== f.energy) return false;
+  if (skip !== "bpm" && (f.bpmMin > MINBPM || f.bpmMax < MAXBPM)) {
     const v = act.bpm && act.bpm.value;
     if (!v || v < f.bpmMin || v > f.bpmMax) return false;
   }
-  if (f.hoerbar && !((act.links || {}).spotify || (act.links || {}).soundcloud)) return false;
+  if (skip !== "hoerbar" && f.hoerbar && !((act.links || {}).spotify || (act.links || {}).soundcloud)) return false;
   return true;
+}
+function matches(act) { return matchesExcept(act, null); }
+
+function liveTypeValues() {
+  const live = new Set();
+  for (const a of ALL) {
+    if (!matchesExcept(a, "type")) continue;
+    live.add("Alle");
+    if (["Band", "Live Act", "DJ"].includes(a.type)) live.add("Musik");
+    live.add(a.type);
+  }
+  return live;
+}
+function liveEnergyValues() {
+  const live = new Set();
+  for (const a of ALL) if (matchesExcept(a, "energy") && a.energy) live.add(a.energy);
+  return live;
+}
+function liveHoerbarPossible() {
+  for (const a of ALL) {
+    if (!matchesExcept(a, "hoerbar")) continue;
+    if ((a.links || {}).spotify || (a.links || {}).soundcloud) return true;
+  }
+  return false;
 }
 function sortActs(list) {
   const s = filters.sort;
