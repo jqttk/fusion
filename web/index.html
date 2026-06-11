@@ -37,6 +37,17 @@
   <!-- ÜBERSICHT -->
   <main id="view-overview" class="view">
     <div class="inner">
+      <section id="intro" class="intro hidden">
+        <h2 class="intro-title" data-i18n="intro_title">Dein Fusion-2026-Begleiter</h2>
+        <p class="intro-lead" data-i18n="intro_lead">Entdecke das Line-up nach Klang statt Alphabet.</p>
+        <ul class="intro-list">
+          <li data-i18n="intro_p1">🗺 Genre-Landschaft: Blockgröße = Anzahl Acts · antippen zoomt in Sub-Genres</li>
+          <li data-i18n="intro_p2">🎚 Acts nach Typ, Genre, BPM & Energie filtern — die Filter bauen aufeinander auf</li>
+          <li data-i18n="intro_p3">★ Favoriten markieren und als 🗓 Kalender-Reminder exportieren</li>
+          <li data-i18n="intro_p4">🔀 „Entdecken": Empfehlungen, Hidden Gems & Überrasch-mich</li>
+        </ul>
+        <button class="intro-dismiss" id="intro-dismiss" type="button" data-i18n="intro_dismiss">Verstanden</button>
+      </section>
       <div id="now-next" class="now-next"></div>
       <div id="genre-head" class="genre-head"></div>
       <div id="genre-landscape" class="landscape"></div>
@@ -56,8 +67,8 @@
             <span data-i18n="filters">Filter</span> <span class="caret">⌄</span>
           </button>
         </div>
+        <div id="active-filter" class="active-filter hidden"></div>
         <div id="filter-panel" class="filter-panel">
-          <div id="active-filter" class="active-filter hidden"></div>
           <div class="filter-grid">
             <div class="filter-block"><span class="fsn-label" data-i18n="f_type">Typ</span><div id="f-type" class="chips"></div></div>
             <div class="filter-block"><span class="fsn-label" data-i18n="f_dir">Richtung</span><div id="f-energy" class="chips"></div></div>

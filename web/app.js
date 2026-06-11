@@ -13,6 +13,13 @@ const I18N = {
     results: (n) => `${n} Acts`,
     favorites: (n) => `${n} Favoriten`,
     landscape_hint: "Genre-Landschaft — Blockgröße = Anzahl Acts · Familie öffnen",
+    intro_title: "Dein Fusion-2026-Begleiter",
+    intro_lead: "Entdecke das Line-up nach Klang statt Alphabet — privat, offline, ohne Tracking.",
+    intro_p1: "🗺 Genre-Landschaft: Blockgröße = Anzahl Acts · antippen zoomt in Sub-Genres",
+    intro_p2: "🎚 Acts nach Typ, Genre, BPM & Energie filtern — die Filter bauen aufeinander auf",
+    intro_p3: "★ Favoriten markieren und als 🗓 Kalender-Reminder exportieren",
+    intro_p4: "🔀 „Entdecken“: Empfehlungen, Hidden Gems & Überrasch-mich",
+    intro_dismiss: "Verstanden",
     back_families: "← Alle Familien",
     all_fam_acts: (f) => `Alle ${f} Acts →`,
     people_also: "Andere Leute hören auch",
@@ -58,6 +65,13 @@ const I18N = {
     results: (n) => `${n} acts`,
     favorites: (n) => `${n} favorites`,
     landscape_hint: "Genre landscape — block size = act count · open a family",
+    intro_title: "Your Fusion 2026 companion",
+    intro_lead: "Explore the line-up by sound, not alphabet — private, offline, no tracking.",
+    intro_p1: "🗺 Genre landscape: block size = act count · tap to zoom into sub-genres",
+    intro_p2: "🎚 Filter acts by type, genre, BPM & energy — filters build on each other",
+    intro_p3: "★ Mark favorites and export them as 🗓 calendar reminders",
+    intro_p4: "🔀 “Discover”: recommendations, hidden gems & surprise me",
+    intro_dismiss: "Got it",
     back_families: "← All families",
     all_fam_acts: (f) => `All ${f} acts →`,
     people_also: "People also listen",
@@ -142,6 +156,7 @@ async function load() {
     wireToggles();
     wireTabs();
     wireFilterToggle();
+    wireIntro();
     wireSearch();
     wireModal();
     window.addEventListener("resize", () => { if (currentTab === "overview") renderOverview(); });
@@ -956,9 +971,17 @@ function trapFocus(e) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
+function wireIntro() {
+  const box = document.getElementById("intro");
+  if (!box) return;
+  if (localStorage.getItem("fusion:introHidden") === "1") { box.classList.add("hidden"); return; }
+  box.classList.remove("hidden");
+  const btn = document.getElementById("intro-dismiss");
+  if (btn) btn.onclick = () => { box.classList.add("hidden"); localStorage.setItem("fusion:introHidden", "1"); };
+}
 function wireFilterToggle() {
   const btn = document.getElementById("filter-toggle"), panel = document.getElementById("filter-panel");
-  if (window.matchMedia("(max-width: 640px)").matches) panel.classList.add("collapsed");
+  panel.classList.add("collapsed");  // collapsed by default; opens only on active toggle
   const sync = () => { const c = panel.classList.contains("collapsed"); btn.classList.toggle("open", !c); btn.setAttribute("aria-expanded", String(!c)); };
   btn.onclick = () => { panel.classList.toggle("collapsed"); sync(); };
   sync();

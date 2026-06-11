@@ -201,6 +201,34 @@
 /* ---- Acts: finer filter panel ------------------------------ */
 .filter-grid { display: flex; flex-wrap: wrap; gap: var(--sp-5); margin-top: var(--sp-4); }
 .filter-block { display: flex; flex-direction: column; gap: var(--sp-2); }
+/* ---- Intro card (Übersicht, dismissible) ------------------- */
+.intro {
+  background: var(--surface-card);
+  border: var(--bw-hair) solid var(--line-2);
+  border-left: var(--bw-rule) solid var(--ochre);
+  border-radius: var(--r-0);
+  padding: var(--sp-5);
+  margin-bottom: var(--sp-5);
+}
+.intro-title {
+  font-family: var(--font-display); font-weight: 800;
+  font-size: var(--fs-h3); line-height: var(--lh-tight);
+  letter-spacing: var(--ls-stencil); color: var(--text-heading);
+  margin: 0 0 var(--sp-2);
+}
+.intro-lead { font-family: var(--font-sans); font-size: var(--fs-body); color: var(--bone-2); margin: 0 0 var(--sp-4); }
+.intro-list { list-style: none; margin: 0 0 var(--sp-4); padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.intro-list li { font-family: var(--font-mono); font-size: var(--fs-meta); letter-spacing: 0.02em; color: var(--text-muted); }
+.intro-dismiss {
+  font-family: var(--font-mono); font-weight: var(--w-bold);
+  font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  min-height: 40px; padding: 8px 16px; cursor: pointer;
+  background: transparent; color: var(--bone-2);
+  border: var(--bw-rule) solid var(--line-2); border-radius: var(--r-pill);
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.intro-dismiss:hover { border-color: var(--ochre); color: var(--ochre); }
+
 .active-filter { margin-top: var(--sp-3); }
 .active-tag {
   display: inline-flex; align-items: center; gap: 6px;
