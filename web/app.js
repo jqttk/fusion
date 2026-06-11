@@ -431,23 +431,32 @@ function buildGenreHead() {
 }
 
 /* ---------------- Filters ---------------- */
-function chipBtn(label, active, onClick) {
+function chipBtn(label, active, onClick, disabled = false) {
   const c = el("button", "chip" + (active ? " active" : ""), label);
-  c.type = "button"; c.onclick = onClick; return c;
+  c.type = "button";
+  if (disabled && !active) {
+    c.disabled = true;
+    c.setAttribute("aria-disabled", "true");
+  } else {
+    c.onclick = onClick;
+  }
+  return c;
 }
 function renderFilterChips() {
+  const liveT = liveTypeValues();
   const typeWrap = document.getElementById("f-type"); typeWrap.replaceChildren();
   for (const val of ["Alle", "Musik", ...Object.keys(BYTYPE).sort()]) {
     const label = val === "Alle" ? t("all") : val === "Musik" ? t("music") : val;
-    typeWrap.appendChild(chipBtn(label, filters.type === val, () => { filters.type = val; afterFilter(); }));
+    typeWrap.appendChild(chipBtn(label, filters.type === val, () => { filters.type = val; afterFilter(); }, !liveT.has(val)));
   }
+  const liveE = liveEnergyValues();
   const enWrap = document.getElementById("f-energy"); enWrap.replaceChildren();
   enWrap.appendChild(chipBtn(t("all"), filters.energy === null, () => { filters.energy = null; afterFilter(); }));
   for (const e of ENERGY_ORDER.filter((e) => ALL.some((a) => a.energy === e))) {
-    enWrap.appendChild(chipBtn(e, filters.energy === e, () => { filters.energy = e; afterFilter(); }));
+    enWrap.appendChild(chipBtn(e, filters.energy === e, () => { filters.energy = e; afterFilter(); }, !liveE.has(e)));
   }
   const hoWrap = document.getElementById("f-hoerbar"); hoWrap.replaceChildren();
-  hoWrap.appendChild(chipBtn(t("only_audible"), filters.hoerbar, () => { filters.hoerbar = !filters.hoerbar; afterFilter(); }));
+  hoWrap.appendChild(chipBtn(t("only_audible"), filters.hoerbar, () => { filters.hoerbar = !filters.hoerbar; afterFilter(); }, !liveHoerbarPossible()));
   const sortWrap = document.getElementById("f-sort"); sortWrap.replaceChildren();
   for (const [key, lbl] of [["az", "A–Z"], ["bpmAsc", "BPM ↑"], ["bpmDesc", "BPM ↓"]]) {
     sortWrap.appendChild(chipBtn(lbl, filters.sort === key, () => { filters.sort = key; afterFilter(); }));
