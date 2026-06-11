@@ -102,10 +102,10 @@ def normalize_tags(tags: list[str]) -> dict:
         if family is None:
             unmapped.append(raw)
             continue
-        if canonical not in seen:
+        if canonical not in seen:  # one vote per distinct canonical genre (alias pairs don't double-count)
             seen.add(canonical)
             genres_fine.append(canonical)
-        votes[family] += 1
+            votes[family] += 1
     return {"genres_fine": genres_fine, "genre_family": assign_family(votes), "unmapped": unmapped}
 
 
