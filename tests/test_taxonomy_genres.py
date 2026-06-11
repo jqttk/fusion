@@ -21,3 +21,21 @@ def test_no_known_genres():
     assert result["genres_fine"] == []
     assert result["genre_family"] == "Other"
     assert set(result["unmapped"]) == {"spoken word", "kampala"}
+
+
+from fusion.taxonomy import SOUND_FAMILY, GENERIC_TAGS
+
+
+def test_sound_family_has_band_side_families():
+    fams = set(SOUND_FAMILY.values())
+    for expected in {"Punk/Rock", "Indie/Pop", "Metal/Hardcore",
+                     "Jazz/Funk/Soul", "HipHop/Rap", "Folk/Songwriter", "Global/World"}:
+        assert expected in fams
+    # the conflated form-family is gone
+    assert "Band/Live" not in fams
+
+
+def test_generic_tags_are_not_a_family():
+    assert "electronic" in GENERIC_TAGS
+    assert "club" in GENERIC_TAGS
+    assert "electronic" not in SOUND_FAMILY

@@ -2,64 +2,60 @@ from __future__ import annotations
 
 import re
 
-# Canonical genre -> family. Seed set covering common electronic + band genres
-# present in the Fusion lineup. Grows over time via the unmapped-tag review list.
-GENRE_FAMILY: dict[str, str] = {
-    # Techno
+# Canonical SOUND genre -> sound family. Sound-only: presentation form (band vs
+# dj) lives in act.type, never here. Grows via the unmapped-tag review list.
+SOUND_FAMILY: dict[str, str] = {
+    # --- Electronic ---
     "techno": "Techno", "dub techno": "Techno", "hypnotic techno": "Techno",
     "hard techno": "Techno", "minimal": "Techno", "minimal techno": "Techno",
-    "acid": "Techno", "industrial techno": "Techno",
-    # House
+    "acid": "Techno", "industrial techno": "Techno", "industrial": "Techno", "ebm": "Techno",
     "house": "House", "deep house": "House", "tech house": "House",
     "acid house": "House", "disco": "House",
-    # Drum & Bass / Breaks
-    "drum and bass": "DnB/Breaks", "drum & bass": "DnB/Breaks", "dnb": "DnB/Breaks",
-    "jungle": "DnB/Breaks", "breakbeat": "DnB/Breaks", "breakcore": "DnB/Breaks",
-    # Dub / Reggae
+    "drum and bass": "DnB/Breaks", "jungle": "DnB/Breaks", "breakbeat": "DnB/Breaks",
+    "breakcore": "DnB/Breaks",
     "dub": "Dub/Reggae", "reggae": "Dub/Reggae", "dancehall": "Dub/Reggae",
-    "roots": "Dub/Reggae",
-    # Bass / Global club
+    "roots": "Dub/Reggae", "steppers": "Dub/Reggae",
     "gqom": "Bass/Club", "grime": "Bass/Club", "dubstep": "Bass/Club",
-    "bass": "Bass/Club", "trap": "Bass/Club",
-    # Trance / Psy
+    "bass": "Bass/Club", "trap": "Bass/Club", "bass music": "Bass/Club", "kuduro": "Bass/Club",
     "trance": "Trance/Psy", "psytrance": "Trance/Psy", "goa": "Trance/Psy",
-    # Ambient / Downtempo
     "ambient": "Ambient/Downtempo", "downtempo": "Ambient/Downtempo",
     "drone": "Ambient/Downtempo", "experimental": "Ambient/Downtempo",
-    # Electro / IDM
     "electro": "Electro/IDM", "idm": "Electro/IDM", "electronica": "Electro/IDM",
-    "modular synth": "Electro/IDM",
-    # Band / live
-    "punk": "Band/Live", "rock": "Band/Live", "post-punk": "Band/Live",
-    "jazz": "Band/Live", "funk": "Band/Live", "afrobeat": "Band/Live",
-    "indie": "Band/Live", "pop": "Band/Live", "garage rock": "Band/Live",
-    "alternative": "Band/Live", "indie rock": "Band/Live",
-    "psychedelic": "Band/Live", "psychedelic rock": "Band/Live", "garage": "Band/Live",
-    "hardcore": "Band/Live", "metal": "Band/Live", "punk rock": "Band/Live",
-    "noise": "Band/Live", "hip-hop": "Band/Live", "hip hop": "Band/Live",
-    "rap": "Band/Live", "soul": "Band/Live", "folk": "Band/Live",
-    "singer-songwriter": "Band/Live", "world": "Band/Live",
-    # Generic electronic — keep but low priority for family choice
-    "electronic": "Electronic",
-    "club": "Electronic",
-    # Electro/IDM additions
-    "lo-fi": "Electro/IDM", "wave": "Electro/IDM",
-    "synth pop": "Electro/IDM", "synthpop": "Electro/IDM",
-    # Techno additions
-    "ebm": "Techno",
+    "modular synth": "Electro/IDM", "lo-fi": "Electro/IDM", "wave": "Electro/IDM",
+    "synth pop": "Electro/IDM", "trip hop": "Electro/IDM",
+    # --- Band / acoustic ---
+    "punk": "Punk/Rock", "post-punk": "Punk/Rock", "punk rock": "Punk/Rock",
+    "rock": "Punk/Rock", "garage": "Punk/Rock", "garage rock": "Punk/Rock",
+    "garage punk": "Punk/Rock", "psychedelic": "Punk/Rock", "psychedelic rock": "Punk/Rock",
+    "progressive rock": "Punk/Rock", "krautrock": "Punk/Rock", "post-rock": "Punk/Rock",
+    "no wave": "Punk/Rock", "synth punk": "Punk/Rock",
+    "indie": "Indie/Pop", "indie rock": "Indie/Pop", "indie pop": "Indie/Pop",
+    "alternative": "Indie/Pop", "alternative rock": "Indie/Pop", "alternative pop": "Indie/Pop",
+    "pop": "Indie/Pop", "shoegaze": "Indie/Pop", "dream pop": "Indie/Pop",
+    "metal": "Metal/Hardcore", "hardcore": "Metal/Hardcore", "hardcore punk": "Metal/Hardcore",
+    "noise": "Metal/Hardcore", "doom": "Metal/Hardcore", "crust": "Metal/Hardcore",
+    "sludge": "Metal/Hardcore", "stoner": "Metal/Hardcore", "grindcore": "Metal/Hardcore",
+    "jazz": "Jazz/Funk/Soul", "funk": "Jazz/Funk/Soul", "soul": "Jazz/Funk/Soul",
+    "neo-soul": "Jazz/Funk/Soul", "afrobeat": "Jazz/Funk/Soul", "brass": "Jazz/Funk/Soul",
+    "hip-hop": "HipHop/Rap", "rap": "HipHop/Rap",
+    "folk": "Folk/Songwriter", "singer-songwriter": "Folk/Songwriter",
+    "world": "Global/World",
 }
 
-# Some raw tags are aliases for a canonical genre.
+# Recognised but too vague to vote for a family (still kept in genres_fine).
+GENERIC_TAGS: set[str] = {"electronic", "club", "dance", "music", "live"}
+
+# Some raw tags are aliases for a canonical genre above.
 TAG_ALIASES: dict[str, str] = {
-    "dub-techno": "dub techno",
-    "drum n bass": "drum and bass",
-    "d&b": "drum and bass",
-    "psy": "psytrance",
-    "psy-trance": "psytrance",
-    "hip-hop/rap": "hip-hop",
-    "hiphop": "hip-hop",
-    "indierock": "indie rock",
+    "dub-techno": "dub techno", "drum n bass": "drum and bass", "d&b": "drum and bass",
+    "dnb": "drum and bass", "psy": "psytrance", "psy-trance": "psytrance",
+    "hip-hop/rap": "hip-hop", "hiphop": "hip-hop", "hip hop": "hip-hop",
+    "indierock": "indie rock", "punkrock": "punk rock", "lofi": "lo-fi",
+    "triphop": "trip hop", "synthpop": "synth pop", "r&b/soul": "soul", "r&b": "soul",
+    "kuduros": "kuduro", "alt rock": "alternative rock",
 }
+
+GENRE_FAMILY = SOUND_FAMILY  # transitional: A2 replaces normalize_tags to use SOUND_FAMILY directly
 
 # Family priority when an act has tags from several families: the most specific
 # / most informative wins over the generic "Electronic".
