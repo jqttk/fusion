@@ -436,7 +436,6 @@ function chipBtn(label, active, onClick, disabled = false) {
   c.type = "button";
   if (disabled && !active) {
     c.disabled = true;
-    c.setAttribute("aria-disabled", "true");
   } else {
     c.onclick = onClick;
   }
