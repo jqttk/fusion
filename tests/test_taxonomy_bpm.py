@@ -26,4 +26,23 @@ def test_energy_levels():
     assert estimate_energy("Ambient/Downtempo") == "Deep"
     assert estimate_energy("Techno") == "Driving"
     assert estimate_energy("DnB/Breaks") == "Euphoric"
-    assert estimate_energy("Other") == "Warm"
+    assert estimate_energy("Punk/Rock") == "Driving"
+
+
+from fusion.taxonomy import FAMILY_ENERGY, FAMILY_BPM, SOUND_FAMILY
+
+
+def test_every_family_has_bpm_and_energy():
+    for fam in set(SOUND_FAMILY.values()):
+        assert fam in FAMILY_BPM, f"{fam} missing in FAMILY_BPM"
+        assert fam in FAMILY_ENERGY, f"{fam} missing in FAMILY_ENERGY"
+
+
+def test_band_families_have_no_bpm():
+    for fam in ["Punk/Rock", "Jazz/Funk/Soul", "Folk/Songwriter"]:
+        bpm = estimate_bpm(genre_family=fam, genres_fine=[], tags=[])
+        assert bpm["value"] is None
+
+
+def test_energy_none_for_unknown_family():
+    assert estimate_energy(None) is None

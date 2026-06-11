@@ -431,23 +431,31 @@ function buildGenreHead() {
 }
 
 /* ---------------- Filters ---------------- */
-function chipBtn(label, active, onClick) {
+function chipBtn(label, active, onClick, disabled = false) {
   const c = el("button", "chip" + (active ? " active" : ""), label);
-  c.type = "button"; c.onclick = onClick; return c;
+  c.type = "button";
+  if (disabled && !active) {
+    c.disabled = true;
+  } else {
+    c.onclick = onClick;
+  }
+  return c;
 }
 function renderFilterChips() {
+  const liveT = liveTypeValues();
   const typeWrap = document.getElementById("f-type"); typeWrap.replaceChildren();
   for (const val of ["Alle", "Musik", ...Object.keys(BYTYPE).sort()]) {
     const label = val === "Alle" ? t("all") : val === "Musik" ? t("music") : val;
-    typeWrap.appendChild(chipBtn(label, filters.type === val, () => { filters.type = val; afterFilter(); }));
+    typeWrap.appendChild(chipBtn(label, filters.type === val, () => { filters.type = val; afterFilter(); }, !liveT.has(val)));
   }
+  const liveE = liveEnergyValues();
   const enWrap = document.getElementById("f-energy"); enWrap.replaceChildren();
   enWrap.appendChild(chipBtn(t("all"), filters.energy === null, () => { filters.energy = null; afterFilter(); }));
   for (const e of ENERGY_ORDER.filter((e) => ALL.some((a) => a.energy === e))) {
-    enWrap.appendChild(chipBtn(e, filters.energy === e, () => { filters.energy = e; afterFilter(); }));
+    enWrap.appendChild(chipBtn(e, filters.energy === e, () => { filters.energy = e; afterFilter(); }, !liveE.has(e)));
   }
   const hoWrap = document.getElementById("f-hoerbar"); hoWrap.replaceChildren();
-  hoWrap.appendChild(chipBtn(t("only_audible"), filters.hoerbar, () => { filters.hoerbar = !filters.hoerbar; afterFilter(); }));
+  hoWrap.appendChild(chipBtn(t("only_audible"), filters.hoerbar, () => { filters.hoerbar = !filters.hoerbar; afterFilter(); }, !liveHoerbarPossible()));
   const sortWrap = document.getElementById("f-sort"); sortWrap.replaceChildren();
   for (const [key, lbl] of [["az", "A–Z"], ["bpmAsc", "BPM ↑"], ["bpmDesc", "BPM ↓"]]) {
     sortWrap.appendChild(chipBtn(lbl, filters.sort === key, () => { filters.sort = key; afterFilter(); }));
@@ -495,24 +503,50 @@ function updateActiveFilter() {
   tag.appendChild(x); box.appendChild(tag);
 }
 
-function matches(act) {
+function matchesExcept(act, skip) {
   const f = filters;
-  if (f.q) {
+  if (skip !== "q" && f.q) {
     const inName = act.name.toLowerCase().includes(f.q);
     const inGenre = (act.genres_fine || []).some((g) => g.toLowerCase().includes(f.q));
     if (!inName && !inGenre) return false;
   }
-  if (f.type === "Musik") { if (!["Band", "Live Act", "DJ"].includes(act.type)) return false; }
-  else if (f.type !== "Alle") { if (act.type !== f.type) return false; }
-  if (f.family && act.genre_family !== f.family) return false;
-  if (f.genre && !(act.genres_fine || []).includes(f.genre)) return false;
-  if (f.energy && act.energy !== f.energy) return false;
-  if (f.bpmMin > MINBPM || f.bpmMax < MAXBPM) {
+  if (skip !== "type") {
+    if (f.type === "Musik") { if (!["Band", "Live Act", "DJ"].includes(act.type)) return false; }
+    else if (f.type !== "Alle") { if (act.type !== f.type) return false; }
+  }
+  if (skip !== "family" && f.family && act.genre_family !== f.family) return false;
+  if (skip !== "genre" && f.genre && !(act.genres_fine || []).includes(f.genre)) return false;
+  if (skip !== "energy" && f.energy && act.energy !== f.energy) return false;
+  if (skip !== "bpm" && (f.bpmMin > MINBPM || f.bpmMax < MAXBPM)) {
     const v = act.bpm && act.bpm.value;
     if (!v || v < f.bpmMin || v > f.bpmMax) return false;
   }
-  if (f.hoerbar && !((act.links || {}).spotify || (act.links || {}).soundcloud)) return false;
+  if (skip !== "hoerbar" && f.hoerbar && !((act.links || {}).spotify || (act.links || {}).soundcloud)) return false;
   return true;
+}
+function matches(act) { return matchesExcept(act, null); }
+
+function liveTypeValues() {
+  const live = new Set();
+  for (const a of ALL) {
+    if (!matchesExcept(a, "type")) continue;
+    live.add("Alle");
+    if (["Band", "Live Act", "DJ"].includes(a.type)) live.add("Musik");
+    live.add(a.type);
+  }
+  return live;
+}
+function liveEnergyValues() {
+  const live = new Set();
+  for (const a of ALL) if (matchesExcept(a, "energy") && a.energy) live.add(a.energy);
+  return live;
+}
+function liveHoerbarPossible() {
+  for (const a of ALL) {
+    if (!matchesExcept(a, "hoerbar")) continue;
+    if ((a.links || {}).spotify || (a.links || {}).soundcloud) return true;
+  }
+  return false;
 }
 function sortActs(list) {
   const s = filters.sort;
