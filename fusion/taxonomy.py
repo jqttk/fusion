@@ -48,7 +48,8 @@ GENERIC_TAGS: set[str] = {"electronic", "club", "dance", "music", "live"}
 # Some raw tags are aliases for a canonical genre above.
 TAG_ALIASES: dict[str, str] = {
     "dub-techno": "dub techno", "drum n bass": "drum and bass", "d&b": "drum and bass",
-    "dnb": "drum and bass", "psy": "psytrance", "psy-trance": "psytrance",
+    "drum & bass": "drum and bass", "dnb": "drum and bass",
+    "psy": "psytrance", "psy-trance": "psytrance",
     "hip-hop/rap": "hip-hop", "hiphop": "hip-hop", "hip hop": "hip-hop",
     "indierock": "indie rock", "punkrock": "punk rock", "lofi": "lo-fi",
     "triphop": "trip hop", "synthpop": "synth pop", "r&b/soul": "soul", "r&b": "soul",
