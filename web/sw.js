@@ -1,5 +1,5 @@
 /* Discover Fusion — offline service worker */
-const CACHE = "discover-fusion-v9";
+const CACHE = "discover-fusion-v10";
 const ASSETS = [
   "./",
   "index.html",

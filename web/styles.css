@@ -595,3 +595,50 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 .modal-set { padding: 1px 0; }
 .modal-desc { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--text-muted); margin: var(--sp-4) 0 0; white-space: pre-line; }
 .chip:disabled { opacity: 0.38; cursor: not-allowed; }
+
+/* ---- Raster / Timetable grid ------------------------------ */
+.grid-head { position: sticky; top: 0; z-index: 6; background: var(--black); padding-top: var(--sp-3); }
+.grid-days { display: flex; gap: var(--sp-2); overflow-x: auto; padding-bottom: var(--sp-2); scrollbar-width: thin; }
+.grid-day-tab {
+  flex: 0 0 auto; font-family: var(--font-mono); font-weight: var(--w-bold); font-size: var(--fs-meta);
+  color: var(--text-muted); background: transparent; border: var(--bw-rule) solid var(--line-2);
+  padding: 7px 13px; min-height: 38px; cursor: pointer; white-space: nowrap;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.grid-day-tab:hover { border-color: var(--ochre); color: var(--bone); }
+.grid-day-tab.active { background: var(--ochre); color: var(--ochre-ink); border-color: var(--ochre); }
+.grid-tools { display: flex; align-items: center; gap: var(--sp-4); margin: var(--sp-2) 0; }
+.grid-favonly { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.grid-favonly input { accent-color: var(--ochre); width: 16px; height: 16px; }
+.grid-floor-panel { margin: var(--sp-2) 0 var(--sp-3); padding: var(--sp-3); border: var(--bw-hair) solid var(--line); background: var(--black-2); }
+.grid-floor-actions { display: flex; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.chip-mini { font-family: var(--font-mono); font-weight: var(--w-bold); font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--bone-2); background: transparent; border: var(--bw-hair) solid var(--line-2); padding: 4px 10px; cursor: pointer; }
+.chip-mini:hover { border-color: var(--ochre); color: var(--ochre); }
+.grid-floor-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 168px; overflow-y: auto; }
+.grid-floor-chips .chip { font-size: 11px; padding: 4px 9px; }
+
+.grid-scroll { overflow: auto; max-height: calc(100dvh - 280px); border: var(--bw-hair) solid var(--line); -webkit-overflow-scrolling: touch; }
+.grid-inner { display: grid; position: relative; width: max-content; }
+.grid-corner { position: sticky; top: 0; left: 0; z-index: 5; height: 38px; background: var(--black-3); border-right: var(--bw-rule) solid var(--line-2); border-bottom: var(--bw-rule) solid var(--line-2); }
+.grid-floor-h {
+  position: sticky; top: 0; z-index: 4; height: 38px; display: flex; align-items: center; padding: 0 8px;
+  font-family: var(--font-sans); font-weight: var(--w-bold); font-size: 11.5px; color: var(--bone);
+  background: var(--black-3); border-right: var(--bw-hair) solid var(--line); border-bottom: var(--bw-rule) solid var(--line-2);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.grid-timecol { position: sticky; left: 0; z-index: 3; background: var(--black); border-right: var(--bw-rule) solid var(--line-2); }
+.grid-hour { position: absolute; right: 5px; transform: translateY(-50%); font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); }
+.grid-lane { position: relative; border-right: var(--bw-hair) solid var(--line); }
+.grid-line { position: absolute; left: 0; right: 0; border-top: var(--bw-hair) solid var(--line); opacity: 0.55; pointer-events: none; }
+.grid-set {
+  position: absolute; left: 2px; right: 2px; overflow: hidden; text-align: left;
+  background: var(--black-2); border: var(--bw-hair) solid var(--line-2); border-left: 2px solid var(--ash-2);
+  padding: 2px 5px; cursor: pointer; display: flex; flex-direction: column; gap: 1px;
+  transition: border-color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.grid-set:hover { border-color: var(--ochre); background: var(--black-3); z-index: 2; }
+.grid-set.fav { background: rgba(236, 161, 75, 0.16); border-left-color: var(--ochre); }
+.grid-set-t { font-family: var(--font-mono); font-size: 9px; line-height: 1; color: var(--ochre); }
+.grid-set-n { font-size: 11px; line-height: 1.12; color: var(--bone); overflow: hidden; }
+.grid-nowline { position: absolute; left: 0; right: 0; z-index: 3; border-top: 2px solid var(--alarm); pointer-events: none; }
+.grid-empty-msg { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); padding: var(--sp-5) 0; }

@@ -42,7 +42,11 @@ const I18N = {
     retry: "Erneut versuchen",
     approx: "ca. ",
     bpm_label: (a, b) => `${a}–${b} BPM`,
-    tab_map: "Karte",
+    tab_map: "Karte", tab_grid: "Raster",
+    grid_floors: "Floors", grid_favonly: "nur ★",
+    grid_empty: "Keine Sets für diese Auswahl.",
+    grid_floor_all: "alle", grid_floor_none: "keine",
+    grid_now: "JETZT",
     tt_sample: "Beispiel-Set-Zeiten & -Gelände (Vorschau) — echte Daten kommen mit dem offiziellen Fusion-2026-Feed.",
     ics_btn: "Kalender (.ics)",
     status_live: (y) => `✓ Das ${y}-Lineup ist online!`,
@@ -95,7 +99,11 @@ const I18N = {
     retry: "Retry",
     approx: "~ ",
     bpm_label: (a, b) => `${a}–${b} BPM`,
-    tab_map: "Map",
+    tab_map: "Map", tab_grid: "Grid",
+    grid_floors: "Floors", grid_favonly: "★ only",
+    grid_empty: "No sets for this selection.",
+    grid_floor_all: "all", grid_floor_none: "none",
+    grid_now: "NOW",
     tt_sample: "Sample set-times & grounds (preview) — real data arrives with the official Fusion 2026 feed.",
     ics_btn: "Calendar (.ics)",
     status_live: (y) => `✓ The ${y} line-up is live!`,
@@ -122,6 +130,7 @@ let META = null;
 let FAMILIES = {}, expandedFamily = null, currentTab = "overview";
 let filters = { q: "", type: "Alle", energy: null, bpmMin: MINBPM, bpmMax: MAXBPM, family: null, genre: null, hoerbar: false, sort: "az" };
 let FAVS = new Set(JSON.parse(localStorage.getItem("fusion:favs") || "[]"));
+let gridDay = null, gridHiddenFloors = new Set(), gridFavOnly = false;
 let lastFocused = null;
 
 function t(key, ...args) {
@@ -161,6 +170,7 @@ async function load() {
     wireIntro();
     wireSearch();
     wireModal();
+    wireGrid();
     window.addEventListener("resize", () => { if (currentTab === "overview") renderOverview(); });
     renderOverview();
     renderActs();
@@ -238,6 +248,7 @@ function renderCurrentView() {
   else if (currentTab === "acts") renderActs();
   else if (currentTab === "discover") renderDiscover();
   else if (currentTab === "plan") renderPlan();
+  else if (currentTab === "grid") renderGrid();
   else if (currentTab === "map") renderMap();
 }
 
@@ -315,7 +326,7 @@ function setTab(name) {
     t.classList.toggle("active", on);
     t.setAttribute("aria-selected", String(on));
   });
-  for (const v of ["overview", "acts", "discover", "plan", "map"]) {
+  for (const v of ["overview", "acts", "discover", "plan", "grid", "map"]) {
     const node = document.getElementById("view-" + v);
     if (node) node.classList.toggle("hidden", v !== name);
   }
@@ -715,6 +726,152 @@ function buildTimetable() {
 }
 // Festival "night" minutes: a 02:00 set belongs to the END of the night, not its start.
 function fMin(hhmm) { const m = toMin(hhmm); return m < 360 ? m + 1440 : m; }
+function fMinEnd(set) { let e = fMin(set.end); if (e < fMin(set.start)) e += 1440; return e; }
+
+/* ---- Raster / Timetable grid ---- */
+const GRID_PX_PER_MIN = 1.45;   // vertical scale
+const GRID_COL_W = 128;         // floor column width (px)
+const GRID_TIME_W = 46;         // sticky time column width (px)
+
+function gridPairsForDay(day) {
+  const pairs = [];
+  for (const a of ALL) for (const s of (a.sets || [])) if (s.day === day) pairs.push({ a, set: s });
+  return pairs;
+}
+function gridFmtHour(m) { return String(Math.floor(m / 60) % 24).padStart(2, "0"); }
+
+function renderGrid() {
+  const root = document.getElementById("grid-root");
+  if (!DAYS.length) { root.replaceChildren(el("p", "disc-empty", "—")); return; }
+  if (!gridDay || !DAYS.some((d) => d.key === gridDay)) {
+    const todayIso = new Date().toISOString().slice(0, 10);
+    gridDay = (DAYS.find((d) => d.date === todayIso) || DAYS[0]).key;
+  }
+  document.getElementById("grid-favonly").checked = gridFavOnly;
+  renderGridDays();
+  renderGridFloorPanel();
+  drawGrid();
+}
+
+function renderGridDays() {
+  const box = document.getElementById("grid-days");
+  box.replaceChildren();
+  for (const d of DAYS) {
+    const b = el("button", "grid-day-tab" + (d.key === gridDay ? " active" : ""), `${d.key} ${d.date.slice(8, 10)}.`);
+    b.type = "button";
+    b.setAttribute("role", "tab");
+    b.setAttribute("aria-selected", String(d.key === gridDay));
+    b.onclick = () => { gridDay = d.key; renderGridDays(); renderGridFloorPanel(); drawGrid(); };
+    box.appendChild(b);
+  }
+}
+
+function renderGridFloorPanel() {
+  const panel = document.getElementById("grid-floor-panel");
+  panel.replaceChildren();
+  const active = {};
+  for (const p of gridPairsForDay(gridDay)) active[p.set.floor] = (active[p.set.floor] || 0) + 1;
+  const ids = Object.keys(active).sort((a, b) => active[b] - active[a] || gridFloorName(a).localeCompare(gridFloorName(b)));
+  const head = el("div", "grid-floor-actions");
+  const allB = el("button", "chip-mini", t("grid_floor_all")); allB.type = "button";
+  allB.onclick = () => { gridHiddenFloors.clear(); renderGridFloorPanel(); drawGrid(); };
+  const noneB = el("button", "chip-mini", t("grid_floor_none")); noneB.type = "button";
+  noneB.onclick = () => { ids.forEach((f) => gridHiddenFloors.add(f)); renderGridFloorPanel(); drawGrid(); };
+  head.append(allB, noneB); panel.appendChild(head);
+  const wrap = el("div", "grid-floor-chips");
+  for (const f of ids) {
+    const on = !gridHiddenFloors.has(f);
+    const c = el("button", "chip" + (on ? " active" : ""), `${gridFloorName(f)} · ${active[f]}`);
+    c.type = "button";
+    c.setAttribute("aria-pressed", String(on));
+    c.onclick = () => { gridHiddenFloors.has(f) ? gridHiddenFloors.delete(f) : gridHiddenFloors.add(f); renderGridFloorPanel(); drawGrid(); };
+    wrap.appendChild(c);
+  }
+  panel.appendChild(wrap);
+}
+function gridFloorName(id) { return (FLOORS[id] || {}).name || id; }
+
+function drawGrid() {
+  const root = document.getElementById("grid-root");
+  root.replaceChildren();
+  let pairs = gridPairsForDay(gridDay);
+  if (gridFavOnly) pairs = pairs.filter((p) => FAVS.has(p.a.slug));
+  const count = {};
+  for (const p of pairs) count[p.set.floor] = (count[p.set.floor] || 0) + 1;
+  const floors = Object.keys(count).filter((f) => !gridHiddenFloors.has(f))
+    .sort((a, b) => count[b] - count[a] || gridFloorName(a).localeCompare(gridFloorName(b)));
+  if (!floors.length) { root.appendChild(el("p", "grid-empty-msg", t("grid_empty"))); return; }
+
+  const visible = pairs.filter((p) => floors.includes(p.set.floor));
+  let minT = Math.min(...visible.map((p) => fMin(p.set.start)));
+  let maxT = Math.max(...visible.map((p) => Math.max(fMin(p.set.start) + 20, fMinEnd(p.set))));
+  minT = Math.floor(minT / 60) * 60; maxT = Math.ceil(maxT / 60) * 60;
+  const bodyH = (maxT - minT) * GRID_PX_PER_MIN;
+
+  const scroll = el("div", "grid-scroll");
+  const inner = el("div", "grid-inner");
+  inner.style.gridTemplateColumns = `${GRID_TIME_W}px repeat(${floors.length}, ${GRID_COL_W}px)`;
+
+  inner.appendChild(el("div", "grid-corner"));
+  for (const f of floors) inner.appendChild(el("div", "grid-floor-h", gridFloorName(f)));
+
+  const timeCol = el("div", "grid-timecol"); timeCol.style.height = bodyH + "px";
+  for (let m = minT; m <= maxT; m += 60) {
+    const lab = el("div", "grid-hour", gridFmtHour(m));
+    lab.style.top = ((m - minT) * GRID_PX_PER_MIN) + "px";
+    timeCol.appendChild(lab);
+  }
+  inner.appendChild(timeCol);
+
+  const nowTop = gridNowTop(minT, maxT);
+  for (const f of floors) {
+    const lane = el("div", "grid-lane"); lane.style.height = bodyH + "px";
+    for (let m = minT; m <= maxT; m += 60) {
+      const line = el("div", "grid-line"); line.style.top = ((m - minT) * GRID_PX_PER_MIN) + "px"; lane.appendChild(line);
+    }
+    for (const p of pairs) {
+      if (p.set.floor !== f) continue;
+      const st = fMin(p.set.start), en = Math.max(st + 20, fMinEnd(p.set));
+      const block = el("button", "grid-set" + (FAVS.has(p.a.slug) ? " fav" : ""));
+      block.type = "button";
+      block.style.top = ((st - minT) * GRID_PX_PER_MIN) + "px";
+      block.style.height = Math.max((en - st) * GRID_PX_PER_MIN - 2, 15) + "px";
+      block.title = `${p.set.start}–${p.set.end} · ${p.a.name} · ${gridFloorName(f)}`;
+      block.onclick = () => openModal(p.a);
+      block.append(el("span", "grid-set-t", p.set.start), el("span", "grid-set-n", p.a.name));
+      lane.appendChild(block);
+    }
+    inner.appendChild(lane);
+  }
+
+  if (nowTop != null) {
+    const nl = el("div", "grid-nowline"); nl.style.top = nowTop + "px";
+    inner.appendChild(nl); // absolute-positioned: spans the inner grid, out of grid flow
+  }
+  scroll.appendChild(inner);
+  root.appendChild(scroll);
+}
+
+// Vertical offset of the "now" marker, or null if today/now is outside this day's window.
+function gridNowTop(minT, maxT) {
+  const dayObj = DAYS.find((d) => d.key === gridDay);
+  if (!dayObj) return null;
+  const now = new Date();
+  const todayIso = now.toISOString().slice(0, 10);
+  let mins = now.getHours() * 60 + now.getMinutes();
+  // pre-dawn now belongs to the previous festival night
+  let dateForNow = todayIso;
+  if (mins < 360) { mins += 1440; const d = new Date(now); d.setDate(d.getDate() - 1); dateForNow = d.toISOString().slice(0, 10); }
+  if (dateForNow !== dayObj.date) return null;
+  if (mins < minT || mins > maxT) return null;
+  return (mins - minT) * GRID_PX_PER_MIN;
+}
+
+function wireGrid() {
+  document.getElementById("grid-floors-btn").onclick = () =>
+    document.getElementById("grid-floor-panel").classList.toggle("hidden");
+  document.getElementById("grid-favonly").onchange = (e) => { gridFavOnly = e.target.checked; drawGrid(); };
+}
 
 /* ---- Navigation: zone-graph routing ---- */
 function renderMap() {

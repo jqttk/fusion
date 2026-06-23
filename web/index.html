@@ -26,8 +26,8 @@
         <button class="tab active" data-tab="overview" type="button" data-i18n="tab_overview">Übersicht</button>
         <button class="tab" data-tab="acts" type="button" data-i18n="tab_acts">Acts</button>
         <button class="tab" data-tab="discover" type="button" data-i18n="tab_discover">Entdecken</button>
+        <button class="tab" data-tab="grid" type="button" data-i18n="tab_grid">Raster</button>
         <button class="tab" data-tab="plan" type="button" data-i18n="tab_plan">Mein Plan ★</button>
-        <button class="tab" data-tab="map" type="button" data-i18n="tab_map">Karte</button>
       </nav>
     </div>
   </header>
@@ -90,6 +90,23 @@
     <div class="inner"><div id="discover"></div></div>
   </main>
 
+  <!-- RASTER / TIMETABLE -->
+  <main id="view-grid" class="view hidden">
+    <div class="inner">
+      <div class="grid-head">
+        <div id="grid-days" class="grid-days" role="tablist"></div>
+        <div class="grid-tools">
+          <button id="grid-floors-btn" class="filter-toggle" type="button">
+            <span data-i18n="grid_floors">Floors</span> <span class="caret">⌄</span>
+          </button>
+          <label class="grid-favonly"><input type="checkbox" id="grid-favonly" /> <span data-i18n="grid_favonly">nur ★</span></label>
+        </div>
+        <div id="grid-floor-panel" class="grid-floor-panel hidden"></div>
+      </div>
+      <div id="grid-root" class="grid-root"></div>
+    </div>
+  </main>
+
   <!-- MEIN PLAN -->
   <main id="view-plan" class="view hidden">
     <div class="inner">
@@ -117,7 +134,7 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <footer class="site-footer">
-    <p>Daten aus dem öffentlichen Programm; Genre/BPM sind Schätzungen. Kein Tracking, keine Cookies — Einstellungen bleiben lokal im Browser.</p>
+    <p>Offizielles Fusion-2026-Programm (timetable.fusion-festival.de); BPM/Energie sind Schätzungen. Kein Tracking, keine Cookies — Einstellungen bleiben lokal im Browser.</p>
     <p><a href="https://github.com/jqttk/fusion" target="_blank" rel="noopener noreferrer">Quellcode</a></p>
   </footer>
   <script src="app.js"></script>
