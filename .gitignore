@@ -7,3 +7,5 @@ web/data.json
 .superpowers/
 .remember/
 .env
+
+web/timetable.json

@@ -591,4 +591,7 @@ h1, h2, h3 { font-weight: 700; letter-spacing: 0; }
 }
 .modal-remind:hover { border-color: var(--ochre); color: var(--ochre); }
 .modal-note { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--text-muted); margin: var(--sp-3) 0 0; }
+.modal-sets { font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--bone-2); margin: var(--sp-3) 0 0; display: flex; flex-direction: column; gap: 2px; }
+.modal-set { padding: 1px 0; }
+.modal-desc { font-family: var(--font-sans); font-size: 14px; line-height: 1.55; color: var(--text-muted); margin: var(--sp-4) 0 0; white-space: pre-line; }
 .chip:disabled { opacity: 0.38; cursor: not-allowed; }

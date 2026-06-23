@@ -53,6 +53,7 @@ const I18N = {
     nav_result: (m, via) => `ca. ${m} Min · über ${via}`,
     nav_same: "gleiche Zone — < 3 Min",
     nav_pick: "Wähle Start und Ziel.",
+    nav_no_map: "Wegfindung folgt, sobald die Karten-Daten verbunden sind. Floors & Spielzeiten findest du unter „Mein Plan“.",
     floors_label: "Floors", pois_label: "Orte",
   },
   en: {
@@ -105,6 +106,7 @@ const I18N = {
     nav_result: (m, via) => `~ ${m} min · via ${via}`,
     nav_same: "same zone — < 3 min",
     nav_pick: "Pick start and destination.",
+    nav_no_map: "Walk routing arrives once the map data is connected. Floors & set times are under “My Plan”.",
     floors_label: "Floors", pois_label: "Places",
   },
 };
@@ -379,17 +381,18 @@ function renderNowNext() {
   const box = document.getElementById("now-next");
   if (!box) return;
   box.replaceChildren();
-  const favSets = ALL.filter((a) => FAVS.has(a.slug) && a.set);
-  if (!favSets.length) return;
   const dayIdx = Object.fromEntries(DAYS.map((d, i) => [d.key, i]));
-  favSets.sort((a, b) => (dayIdx[a.set.day] - dayIdx[b.set.day]) || (toMin(a.set.start) - toMin(b.set.start)));
+  const pairs = ALL.filter((a) => FAVS.has(a.slug) && a.sets && a.sets.length)
+    .flatMap((a) => a.sets.map((set) => ({ a, set })));
+  if (!pairs.length) return;
+  pairs.sort((x, y) => (dayIdx[x.set.day] - dayIdx[y.set.day]) || (fMin(x.set.start) - fMin(y.set.start)));
   box.appendChild(el("p", "fsn-label", lang === "de" ? "Dein Plan — als Nächstes" : "Your plan — next up"));
   const grid = el("div", "nn-grid");
-  for (const a of favSets.slice(0, 3)) {
+  for (const { a, set } of pairs.slice(0, 3)) {
     const card = el("button", "nn-card"); card.type = "button"; card.onclick = () => openModal(a);
-    card.appendChild(el("span", "nn-time", `${a.set.day} · ${a.set.start}`));
+    card.appendChild(el("span", "nn-time", `${set.day} · ${set.start}`));
     card.appendChild(el("span", "nn-name", a.name));
-    card.appendChild(el("span", "nn-floor", (FLOORS[a.set.floor] || {}).name || a.set.floor));
+    card.appendChild(el("span", "nn-floor", (FLOORS[set.floor] || {}).name || set.floor));
     grid.appendChild(card);
   }
   box.appendChild(grid);
@@ -591,8 +594,8 @@ function renderPlan() {
   else banner.classList.add("hidden");
 
   const icsBtn = document.getElementById("ics-export");
-  const withSet = favs.filter((a) => a.set);
-  icsBtn.classList.toggle("hidden", withSet.length === 0);
+  const pairs = favs.flatMap((a) => (a.sets || []).map((set) => ({ a, set })));
+  icsBtn.classList.toggle("hidden", pairs.length === 0);
   icsBtn.textContent = t("ics_btn");
   icsBtn.onclick = downloadICS;
 
@@ -602,19 +605,19 @@ function renderPlan() {
 
   if (favs.length === 0) { tl.appendChild(el("div", "empty", t("no_plan_times"))); return; }
 
-  markClashes(withSet);
+  markClashes(pairs);
   for (const day of DAYS) {
-    const inDay = withSet.filter((a) => a.set.day === day.key).sort((a, b) => toMin(a.set.start) - toMin(b.set.start));
+    const inDay = pairs.filter((p) => p.set.day === day.key).sort((a, b) => fMin(a.set.start) - fMin(b.set.start));
     if (!inDay.length) continue;
     tl.appendChild(el("p", "fsn-label tl-day", `${day.key} · ${day.date}`));
-    for (const a of inDay) tl.appendChild(timelineRow(a));
+    for (const p of inDay) tl.appendChild(timelineRow(p));
   }
-  for (const a of favs.filter((a) => !a.set)) acts.appendChild(renderCard(a));
+  for (const a of favs.filter((a) => !(a.sets && a.sets.length))) acts.appendChild(renderCard(a));
 }
 
-function timelineRow(a) {
-  const s = a.set;
-  const row = el("button", "tl-row" + (a._clash ? " clash" : ""));
+function timelineRow(p) {
+  const a = p.a, s = p.set;
+  const row = el("button", "tl-row" + (p._clash ? " clash" : ""));
   row.type = "button";
   row.onclick = () => openModal(a);
   row.appendChild(el("span", "tl-time", `${s.start}–${s.end}`));
@@ -623,19 +626,20 @@ function timelineRow(a) {
   const fname = (FLOORS[s.floor] || {}).name || s.floor;
   mid.appendChild(el("span", "tl-floor", fname + (a.genre_family ? " · " + a.genre_family : "")));
   row.appendChild(mid);
-  if (a._clash) row.appendChild(el("span", "tl-clash", t("clash")));
+  if (p._clash) row.appendChild(el("span", "tl-clash", t("clash")));
   return row;
 }
 function toMin(s) { const [h, m] = s.split(":").map(Number); return h * 60 + m; }
-function markClashes(acts) {
-  acts.forEach((a) => (a._clash = false));
-  for (let i = 0; i < acts.length; i++) for (let j = i + 1; j < acts.length; j++) {
-    const A = acts[i].set, B = acts[j].set;
+function markClashes(pairs) {
+  pairs.forEach((p) => (p._clash = false));
+  for (let i = 0; i < pairs.length; i++) for (let j = i + 1; j < pairs.length; j++) {
+    const A = pairs[i].set, B = pairs[j].set;
     if (A.day !== B.day) continue;
-    const a1 = toMin(A.start), b1 = toMin(B.start);
-    const a2 = toMin(A.end) < a1 ? a1 + 90 : toMin(A.end);
-    const b2 = toMin(B.end) < b1 ? b1 + 90 : toMin(B.end);
-    if (a1 < b2 && b1 < a2) { acts[i]._clash = true; acts[j]._clash = true; }
+    const a1 = fMin(A.start), b1 = fMin(B.start);
+    const av = fMin(A.end), bv = fMin(B.end);
+    const a2 = av <= a1 ? a1 + 90 : av;
+    const b2 = bv <= b1 ? b1 + 90 : bv;
+    if (a1 < b2 && b1 < a2) { pairs[i]._clash = true; pairs[j]._clash = true; }
   }
 }
 
@@ -650,29 +654,34 @@ const ICS_VTZ = [
   "DTSTART:19701025T030000", "RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU", "END:STANDARD",
   "END:VTIMEZONE",
 ];
-function buildICS(acts) {
+function icsAddDays(iso, n) { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function buildICS(pairs) {
   const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Discover Fusion//Timetable//EN", "CALSCALE:GREGORIAN", ...ICS_VTZ];
-  for (const a of acts) {
-    const s = a.set; const fname = (FLOORS[s.floor] || {}).name || s.floor;
-    L.push("BEGIN:VEVENT", "UID:" + a.slug + "@discover-fusion",
-      "DTSTART;TZID=Europe/Berlin:" + icsDT(s.date, s.start),
-      "DTEND;TZID=Europe/Berlin:" + icsDT(s.date, s.end),
+  for (const { a, set: s } of pairs) {
+    const fname = (FLOORS[s.floor] || {}).name || s.floor;
+    // set.date is the festival NIGHT; a post-midnight set falls on the next calendar day.
+    const startDate = toMin(s.start) < 360 ? icsAddDays(s.date, 1) : s.date;
+    const endDate = toMin(s.end) < toMin(s.start) ? icsAddDays(startDate, 1) : startDate;
+    L.push("BEGIN:VEVENT", "UID:" + a.slug + "-" + s.date + "-" + s.start.replace(":", "") + "@discover-fusion",
+      "DTSTART;TZID=Europe/Berlin:" + icsDT(startDate, s.start),
+      "DTEND;TZID=Europe/Berlin:" + icsDT(endDate, s.end),
       "SUMMARY:" + icsEsc(a.name + " — " + fname), "LOCATION:" + icsEsc(fname),
       "BEGIN:VALARM", "TRIGGER:-PT15M", "ACTION:DISPLAY", "DESCRIPTION:" + icsEsc(a.name + " startet gleich · " + fname), "END:VALARM", "END:VEVENT");
   }
   L.push("END:VCALENDAR");
   return L.join("\r\n");
 }
-function downloadICSBlob(acts, filename) {
-  if (!acts.length) return;
-  const blob = new Blob([buildICS(acts)], { type: "text/calendar;charset=utf-8" });
+function downloadICSBlob(pairs, filename) {
+  if (!pairs.length) return;
+  const blob = new Blob([buildICS(pairs)], { type: "text/calendar;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-function downloadICS() { downloadICSBlob(ALL.filter((a) => FAVS.has(a.slug) && a.set), "discover-fusion.ics"); }
+function favPairs() { return ALL.filter((a) => FAVS.has(a.slug)).flatMap((a) => (a.sets || []).map((set) => ({ a, set }))); }
+function downloadICS() { downloadICSBlob(favPairs(), "discover-fusion.ics"); }
 
 /* ---- Timetable build + sample sets ---- */
 function strHash(str) { let h = 0; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0; return h; }
@@ -693,11 +702,19 @@ function buildTimetable() {
       const len = 1 + ((h >> 10) % 2);
       const endH = (startH + len) % 24;
       a.set = { day: day.key, date: day.date, floor, start: `${String(startH).padStart(2, "0")}:00`, end: `${String(endH).padStart(2, "0")}:30` };
+      a.sets = [a.set];
     }
   } else {
-    for (const a of ALL) { const s = bySlug[a.slug]; if (s && s.length) a.set = s[0]; }
+    const dayIdx = Object.fromEntries(DAYS.map((d, i) => [d.key, i]));
+    const order = (s) => (dayIdx[s.day] ?? 99) * 10000 + fMin(s.start);
+    for (const a of ALL) {
+      const s = bySlug[a.slug];
+      if (s && s.length) { a.sets = s.slice().sort((x, y) => order(x) - order(y)); a.set = a.sets[0]; }
+    }
   }
 }
+// Festival "night" minutes: a 02:00 set belongs to the END of the night, not its start.
+function fMin(hhmm) { const m = toMin(hhmm); return m < 360 ? m + 1440 : m; }
 
 /* ---- Navigation: zone-graph routing ---- */
 function renderMap() {
@@ -705,6 +722,11 @@ function renderMap() {
   root.replaceChildren();
   if (!TT) { root.appendChild(el("p", "disc-empty", "—")); return; }
   if (TT.status === "sample") { const b = el("div", "tt-banner"); b.textContent = t("tt_sample"); root.appendChild(b); }
+  // Walk-route graph needs floor coordinates/zones — not in the official feed yet.
+  if (!ZONES || !Object.keys(ZONES).length) {
+    root.appendChild(el("p", "disc-empty", t("nav_no_map")));
+    return;
+  }
   const form = el("div", "nav-form");
   const fromSel = locationSelect(), toSel = locationSelect();
   const fb = el("label", "nav-field"); fb.append(el("span", "fsn-label", t("nav_from")), fromSel);
@@ -881,9 +903,15 @@ function openModal(act) {
   };
   panel.appendChild(mfav);
 
-  if (act.set) {
+  if (act.sets && act.sets.length) {
+    const times = el("div", "modal-sets");
+    for (const s of act.sets) {
+      const fname = (FLOORS[s.floor] || {}).name || s.floor;
+      times.appendChild(el("div", "modal-set", `${s.day} · ${s.start}–${s.end} · ${fname}`));
+    }
+    panel.appendChild(times);
     const rem = el("button", "modal-remind", t("remind_btn")); rem.type = "button";
-    rem.onclick = () => { downloadICSBlob([act], act.slug + ".ics"); toast(t("remind_done")); };
+    rem.onclick = () => { downloadICSBlob(act.sets.map((set) => ({ a: act, set })), act.slug + ".ics"); toast(t("remind_done")); };
     panel.appendChild(rem);
   } else if (act.is_music) {
     panel.appendChild(el("p", "modal-note", t("no_set_note")));
@@ -903,6 +931,7 @@ function openModal(act) {
     if (act.energy) meta.appendChild(el("span", null, act.energy));
     panel.appendChild(meta);
   }
+  if (act.description) panel.appendChild(el("p", "modal-desc", act.description));
 
   const sp = act.links && act.links.spotify ? spotifyEmbed(act.links.spotify) : null;
   const scUrl = act.links && act.links.soundcloud ? safeUrl(act.links.soundcloud) : null;

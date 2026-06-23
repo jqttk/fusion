@@ -151,3 +151,37 @@ def estimate_bpm(genre_family: str, genres_fine: list[str], tags: list[str]) -> 
 
 def estimate_energy(genre_family: str | None) -> str | None:
     return FAMILY_ENERGY.get(genre_family)
+
+
+# The official Fusion feed (`musicGenre.genre1`) uses a clean 28-value
+# vocabulary. Map it onto our existing sound families so the treemap, BPM and
+# energy tables all keep working. "Others"/unknown -> None (shown via type/search,
+# never bucketed).
+OFFICIAL_GENRE_FAMILY: dict[str, str] = {
+    "Techno": "Techno", "Minimal": "Techno",
+    "House": "House", "Slow House": "House",
+    "Psytrance": "Trance/Psy",
+    "Drum and Bass": "DnB/Breaks", "Breakbeat & Electro": "DnB/Breaks",
+    "Dubstep": "Bass/Club", "Bass Music": "Bass/Club",
+    "Dub & Reggae": "Dub/Reggae",
+    "Hip Hop & Rap": "HipHop/Rap",
+    "Funk & Disco": "Jazz/Funk/Soul", "Jazz & Soul": "Jazz/Funk/Soul",
+    "Punk & Hardcore": "Punk/Rock", "Alternativ Rock": "Punk/Rock",
+    "Post-Punk & Wave": "Punk/Rock", "Psychedelic & Krautrock": "Punk/Rock",
+    "Metal & Doom": "Metal/Hardcore",
+    "Pop & Indie": "Indie/Pop",
+    "Folk": "Folk/Songwriter",
+    "Ambient & Soundscapes": "Ambient/Downtempo",
+    "Experimental & Avantgarde": "Ambient/Downtempo",
+    "Leftfield & Lo-Fi": "Electro/IDM", "Noise & Industrial": "Electro/IDM",
+    "Afrobeat & Afrohouse": "Global/World", "Latin Bass & Cumbia": "Global/World",
+    "Global Pop & Outernational": "Global/World",
+    "Others": None,
+}
+
+
+def family_for_official(genre1: str | None) -> str | None:
+    """Map an official `musicGenre.genre1` value to a sound family (or None)."""
+    if not genre1:
+        return None
+    return OFFICIAL_GENRE_FAMILY.get(genre1)

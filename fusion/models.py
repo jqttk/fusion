@@ -17,6 +17,7 @@ class Act:
     bpm: dict | None = None
     energy: str | None = None
     similar: list = field(default_factory=list)
+    description: str | None = None
 
     def to_dict(self) -> dict:
         return {
@@ -30,4 +31,5 @@ class Act:
             "bpm": self.bpm,
             "energy": self.energy,
             "similar": self.similar,
+            "description": self.description,
         }

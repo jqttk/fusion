@@ -12,6 +12,7 @@ def test_act_defaults_for_enrichment_fields():
     assert act.bpm is None
     assert act.energy is None
     assert act.similar == []
+    assert act.description is None
 
 
 def test_act_to_dict_roundtrip_with_enrichment():
@@ -39,4 +40,5 @@ def test_act_to_dict_roundtrip_with_enrichment():
         "bpm": {"value": 132, "range": [125, 140], "confidence": "mid", "source": "genre"},
         "energy": "treibend",
         "similar": [{"slug": "rrose", "name": "Rrose", "genre_family": "Techno", "bpm": 130}],
+        "description": None,
     }
