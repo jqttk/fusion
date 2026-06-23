@@ -18,6 +18,7 @@ import re
 import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlsplit, urlunsplit
 
 import httpx
 
@@ -94,6 +95,30 @@ def slugify(text: str) -> str:
     return s or "act"
 
 
+def clean_url(raw: str) -> str | None:
+    """Normalise a hand-entered URL from the feed.
+
+    The official feed has messy URLs: trailing quotes/commas (`…muller"`),
+    uppercase hosts (`SoundCloud.com` — which the SC oEmbed/widget rejects with
+    "not a valid SoundCloud URL"), missing scheme. We strip wrapping junk, add
+    https, and lowercase scheme+host only (paths stay case-sensitive — SoundCloud
+    slugs are). Returns None if nothing usable remains. (Genuinely dead/private
+    accounts in the source data can't be detected here and pass through.)
+    """
+    s = (raw or "").strip().strip("\"'`,;()<> \t\r\n").strip()
+    if not s:
+        return None
+    if not s.startswith("http"):
+        s = "https://" + s
+    try:
+        p = urlsplit(s)
+    except ValueError:
+        return None
+    if not p.netloc:
+        return None
+    return urlunsplit((p.scheme.lower(), p.netloc.lower(), p.path, p.query, p.fragment))
+
+
 def _links_for(record: dict) -> dict[str, str]:
     """Classify the act's website + sound sample into {platform: url}.
 
@@ -101,15 +126,11 @@ def _links_for(record: dict) -> dict[str, str]:
     soundcloud slot — it gives a better in-app embed than an artist page.
     """
     links: dict[str, str] = {}
-    website = (record.get("website") or "").strip()
+    website = clean_url(record.get("website"))
     if website:
-        if not website.startswith("http"):
-            website = "https://" + website
         links[_platform_for(website)] = website
-    sample = (record.get("soundsample") or "").strip()
+    sample = clean_url(record.get("soundsample"))
     if sample:
-        if not sample.startswith("http"):
-            sample = "https://" + sample
         platform = _platform_for(sample)
         if platform in ("soundcloud", "youtube"):
             links[platform] = sample  # specific track beats the artist page

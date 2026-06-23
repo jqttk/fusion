@@ -5,9 +5,25 @@ from fusion.official import (
     _festival_day,
     build_acts,
     build_timetable,
+    clean_url,
     slugify,
 )
 from fusion.taxonomy import family_for_official
+
+
+def test_clean_url_normalises_messy_feed_urls():
+    # uppercase host -> lowercased (SC oEmbed/widget rejects uppercase hosts)
+    assert clean_url("https://SoundCloud.com/0x525252") == "https://soundcloud.com/0x525252"
+    # trailing junk quote stripped
+    assert clean_url('https://soundcloud.com/heimlich-muller"') == "https://soundcloud.com/heimlich-muller"
+    # missing scheme gets https
+    assert clean_url("soundcloud.com/foo") == "https://soundcloud.com/foo"
+    # path case preserved (SoundCloud slugs are case-sensitive)
+    assert clean_url("https://soundcloud.com/Some-Artist/Track-Name") == "https://soundcloud.com/Some-Artist/Track-Name"
+    # empty / junk -> None
+    assert clean_url("") is None
+    assert clean_url(None) is None
+    assert clean_url("   ") is None
 
 
 def test_extract_records_pulls_json_parse_payload():
