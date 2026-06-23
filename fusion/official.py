@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import unicodedata
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -45,16 +46,8 @@ def _http_get(client: httpx.Client, url: str) -> str:
     return r.text
 
 
-def fetch_official(cache_path: Path = DEFAULT_CACHE, force: bool = False) -> list[dict]:
-    """Return the official artist+timetable records, using an on-disk cache.
-
-    Walks: index.html -> main bundle -> artists chunk -> embedded JSON.parse(`…`).
-    Robust to the per-build content hashes in the asset filenames.
-    """
-    cache_path = Path(cache_path)
-    if cache_path.exists() and not force:
-        return json.loads(cache_path.read_text(encoding="utf-8"))
-
+def _fetch_records_once() -> list[dict]:
+    """One full walk: index.html -> main bundle -> artists chunk -> records."""
     with httpx.Client(timeout=45.0, headers={"User-Agent": USER_AGENT}) as client:
         index = _http_get(client, BASE_URL)
         m = re.search(r'src="(/assets/index-[^"]+\.js)"', index)
@@ -67,8 +60,33 @@ def fetch_official(cache_path: Path = DEFAULT_CACHE, force: bool = False) -> lis
         if not m:
             raise RuntimeError("official: artists chunk reference not found in main bundle")
         chunk = _http_get(client, BASE_URL.rstrip("/") + "/assets/" + m.group(1))
+    return _extract_records(chunk)
 
-    records = _extract_records(chunk)
+
+def fetch_official(cache_path: Path = DEFAULT_CACHE, force: bool = False, retries: int = 3) -> list[dict]:
+    """Return the official artist+timetable records, using an on-disk cache.
+
+    Walks: index.html -> main bundle -> artists chunk -> embedded JSON.parse(`…`).
+    Robust to the per-build content hashes in the asset filenames. Retries with
+    backoff so a transient blip doesn't fail the unattended daily rebuild.
+    """
+    cache_path = Path(cache_path)
+    if cache_path.exists() and not force:
+        return json.loads(cache_path.read_text(encoding="utf-8"))
+
+    last_err: Exception | None = None
+    for attempt in range(retries):
+        try:
+            records = _fetch_records_once()
+            break
+        except Exception as e:  # noqa: BLE001 — retry network/parse blips, re-raise if persistent
+            last_err = e
+            if attempt < retries - 1:
+                print(f"WARN official fetch attempt {attempt + 1}/{retries} failed: {e}")
+                time.sleep(3 * (attempt + 1))
+    else:
+        raise RuntimeError(f"official: fetch failed after {retries} attempts: {last_err}")
+
     cache_path.parent.mkdir(parents=True, exist_ok=True)
     cache_path.write_text(json.dumps(records, ensure_ascii=False), encoding="utf-8")
     return records
